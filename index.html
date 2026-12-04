@@ -252,6 +252,10 @@ const SECTIONS = [
   ["Brand guideline tools", [
     { lien: "https://logival2.github.io/nordway_digital_tools/", marque: true, dossier: "nordway_digital_tools", nom: "NORDWAY", desc: "Six of these tools set in the NORDWAY identity, and its brand library. The brand seal is the navigation, one point per tool.", apercu: "apercu/nordway.png" },
   ]],
+  // projet de recherche, dans son propre dépôt : un lien, comme NORDWAY ; le 3e élément nomme ce qu'on compte
+  ["Research", [
+    { lien: "https://logival2.github.io/dome-webtools/", marque: true, dossier: "dome-webtools", nom: "Dome", desc: "Research tools for an immersive audiovisual piece: a jungle recording becomes a 3D spectrogram to travel through, then light that reveals a gaussian-splat forest.", apercu: "apercu/dome.png" },
+  ], "project"],
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -264,12 +268,12 @@ const nav = $("siteNav");
 new ResizeObserver(() => document.documentElement.style.setProperty("--nav-h", `${nav.offsetHeight}px`)).observe(nav);
 
 // Le sommaire : une rubrique (titre mono + nombre), puis une ligne par outil
-for (const [title, items] of SECTIONS) {
+for (const [title, items, kind = "brand"] of SECTIONS) {
   const h2 = document.createElement("h2");
   const tools = items.filter((t) => !t.marque).length;
   h2.innerHTML = "<span></span><span></span>";
   h2.firstChild.textContent = title;
-  h2.lastChild.textContent = tools ? `${tools} tools` : `${items.length} brand`;
+  h2.lastChild.textContent = tools ? `${tools} tools` : `${items.length} ${kind}`;
   const ol = document.createElement("ol");
   for (const t of items) {
     const li = document.createElement("li");
