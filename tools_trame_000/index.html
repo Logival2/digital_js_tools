@@ -31,7 +31,7 @@
         <option value="paille">Straw</option>
         <option value="tourbillon">Vortex</option>
         <option value="galaxie">Galaxy</option>
-        <option value="onde">Wave</option>
+        <option value="onde" selected>Wave</option>
       </select>
     </div>
     <div class="btnRow">
@@ -45,52 +45,34 @@
     <h2>Signs</h2>
     <div class="row" data-motifs="paille onde">
       <label for="signsInput" title="| vertical · / and \ slanted · — horizontal · . dot · : two dots">Signs</label>
-      <input id="signsInput" type="text" maxlength="40" value="|/\" spellcheck="false" />
+      <input id="signsInput" type="text" maxlength="40" value="|||/\" spellcheck="false" />
     </div>
-    <div class="row" data-motifs="paille onde"><label for="slant" title="Slope of / and \">Slant</label><input id="slant" data-unit="°" type="range" min="0" max="60" step="1" value="20" /></div>
-    <div class="row"><label for="cols" title="Number of signs across the field">Cells</label><input id="cols" type="range" min="8" max="220" step="1" value="150" /></div>
-    <div class="row"><label for="length" title="Length of a sign, in cells">Length</label><input id="length" type="range" min="0.2" max="8" step="0.05" value="3.4" /></div>
-    <div class="row"><label for="lengthVar" title="Random length variation">Length var.</label><input id="lengthVar" type="range" min="0" max="1" step="0.01" value="0.06" /></div>
-    <div class="row"><label for="weight" title="Stroke width, in cells">Weight</label><input id="weight" type="range" min="0.01" max="0.9" step="0.01" value="0.3" /></div>
-    <div class="row"><label for="jitter" title="Random shift away from the grid">Jitter</label><input id="jitter" type="range" min="0" max="1" step="0.01" value="0" /></div>
-    <div class="row"><label for="lean" title="Random rotation of each sign">Lean</label><input id="lean" type="range" min="0" max="1" step="0.01" value="0.04" /></div>
-    <div class="row"><label for="tone" title="Some signs fade, like gold catching the light">Tone var.</label><input id="tone" type="range" min="0" max="1" step="0.01" value="0.35" /></div>
-    <label class="check"><input id="roundCaps" type="checkbox" /><span>Round ends</span></label>
+    <div class="row" data-motifs="paille onde"><label for="slant" title="Slope of / and \">Slant</label><input id="slant" data-unit="°" type="range" min="0" max="60" step="1" value="14" /></div>
+    <div class="row"><label for="cols" title="Number of signs across the field">Cells</label><input id="cols" type="range" min="8" max="220" step="1" value="90" /></div>
+    <div class="row"><label for="length" title="Length of a sign, in cells">Length</label><input id="length" type="range" min="0.2" max="8" step="0.05" value="2.4" /></div>
+    <div class="row"><label for="weight" title="Stroke width, in cells">Weight</label><input id="weight" type="range" min="0.01" max="0.9" step="0.01" value="0.16" /></div>
   </div>
 
   <!-- Réglages propres à chaque motif -->
   <div class="section">
     <h2>Structure</h2>
-    <div class="row" data-motifs="paille onde"><label for="rowSpacing" title="Space between rows, in sign lengths">Row spacing</label><input id="rowSpacing" type="range" min="0.8" max="4" step="0.01" value="1.35" /></div>
+    <div class="row" data-motifs="paille onde"><label for="rowSpacing" title="Space between rows, in sign lengths">Row spacing</label><input id="rowSpacing" type="range" min="0.8" max="4" step="0.01" value="1.25" /></div>
     <div class="row" data-motifs="galaxie"><label for="ringSpacing" title="Space between arcs, in cells">Arc spacing</label><input id="ringSpacing" type="range" min="0.5" max="6" step="0.05" value="1.6" /></div>
-    <div class="row" data-motifs="paille"><label for="cluster" title="Longest run of signs side by side">Cluster</label><input id="cluster" type="range" min="1" max="16" step="1" value="7" /></div>
-    <div class="row" data-motifs="paille"><label for="mix" title="Chance that the sign changes inside a run">Mix</label><input id="mix" type="range" min="0" max="1" step="0.01" value="0.25" /></div>
-    <div class="row" data-motifs="paille"><label for="repeat" title="The rows repeat every N cells (0 = never)">Repeat</label><input id="repeat" type="range" min="0" max="60" step="1" value="0" /></div>
-    <div class="row" data-motifs="galaxie"><label for="gap" title="Gap between dashes, in dash lengths">Gap</label><input id="gap" type="range" min="0.2" max="10" step="0.05" value="3" /></div>
     <div class="row" data-motifs="tourbillon galaxie"><label for="twist" title="Vortex: 0 = burst, 1 = circle · Galaxy: spiral">Twist</label><input id="twist" type="range" min="-1" max="1" step="0.01" value="0.9" /></div>
-    <div class="row" data-motifs="tourbillon"><label for="reach" title="How far the twist reaches from the centre">Reach</label><input id="reach" type="range" min="0.05" max="2" step="0.01" value="0.5" /></div>
-    <div class="row" data-motifs="tourbillon"><label for="centres" title="Number of vortices">Centres</label><input id="centres" type="range" min="1" max="4" step="1" value="1" /></div>
-    <div class="row" data-motifs="onde"><label for="waves" title="Number of waves across">Waves</label><input id="waves" type="range" min="0" max="8" step="0.05" value="1.5" /></div>
-    <div class="row" data-motifs="onde"><label for="amp" title="Height of the waves">Amplitude</label><input id="amp" type="range" min="0" max="1" step="0.01" value="0.35" /></div>
+    <div class="row" data-motifs="onde"><label for="waves" title="Number of waves across">Waves</label><input id="waves" type="range" min="0" max="8" step="0.05" value="1.2" /></div>
+    <div class="row" data-motifs="onde"><label for="amp" title="Height of the waves">Amplitude</label><input id="amp" type="range" min="0" max="1" step="0.01" value="0.7" /></div>
   </div>
 
   <!-- Densité : dégradé, bruit, vide -->
   <div class="section">
     <h2>Density</h2>
     <div class="row"><label for="fill" title="Overall share of cells that get a sign">Fill</label><input id="fill" type="range" min="0" max="1" step="0.01" value="0.5" /></div>
-    <div class="row"><label for="gradient" title="From full to empty across the field">Gradient</label><input id="gradient" type="range" min="0" max="1.5" step="0.01" value="1" /></div>
-    <div class="row"><label for="direction" title="The gradient empties towards this side (90° = bottom)">Fade to</label><input id="direction" data-unit="°" type="range" min="0" max="360" step="1" value="90" /></div>
-    <div class="row"><label for="contrast" title="Sharper or softer gradient">Contrast</label><input id="contrast" type="range" min="0.3" max="3" step="0.01" value="1" /></div>
-    <div class="row"><label for="noise" title="Patches of more or fewer signs">Noise</label><input id="noise" type="range" min="0" max="1.5" step="0.01" value="0.35" /></div>
-    <div class="row"><label for="noiseScale" title="Size of the patches">Noise scale</label><input id="noiseScale" type="range" min="0.5" max="20" step="0.1" value="5" /></div>
-  </div>
-
-  <div class="section">
-    <h2>Centre · void</h2>
-    <div class="row"><label for="cx" title="Centre of the void, the vortex or the arcs">Centre x</label><input id="cx" type="range" min="0" max="1" step="0.005" value="0.5" /></div>
-    <div class="row"><label for="cy" title="Centre of the void, the vortex or the arcs">Centre y</label><input id="cy" type="range" min="0" max="1" step="0.005" value="0.4" /></div>
+    <div class="row"><label for="gradient" title="From full to empty across the field">Gradient</label><input id="gradient" type="range" min="0" max="1.5" step="0.01" value="1.1" /></div>
+    <div class="row"><label for="direction" title="The gradient empties towards this side (90° = bottom)">Fade to</label><input id="direction" data-unit="°" type="range" min="0" max="360" step="1" value="270" /></div>
+    <div class="row"><label for="noise" title="Patches of more or fewer signs">Noise</label><input id="noise" type="range" min="0" max="1.5" step="0.01" value="0.4" /></div>
+    <div class="row"><label for="cx" title="Centre of the void, the vortex or the arcs">Centre x</label><input id="cx" type="range" min="0" max="1" step="0.005" value="0.565" /></div>
+    <div class="row"><label for="cy" title="Centre of the void, the vortex or the arcs">Centre y</label><input id="cy" type="range" min="0" max="1" step="0.005" value="0.545" /></div>
     <div class="row"><label for="voidSize" title="Empty disc around the centre">Void</label><input id="voidSize" type="range" min="0" max="0.7" step="0.005" value="0" /></div>
-    <div class="row"><label for="voidSoft" title="Soft or sharp edge of the void">Softness</label><input id="voidSoft" type="range" min="0" max="0.6" step="0.005" value="0.1" /></div>
   </div>
 
   <!-- Couleurs : papier, aplat, signes -->
@@ -111,12 +93,12 @@
       <button class="palette" type="button" data-colors="#ffffff,#ffffff,#f4c300">Yellow</button>
       <button class="palette" type="button" data-colors="#ffffff,#ffffff,#000000">Ink</button>
     </div>
-    <div class="row"><label for="margin" title="White paper around the field">Margin</label><input id="margin" type="range" min="0" max="0.2" step="0.005" value="0.065" /></div>
+    <div class="row"><label for="margin" title="White paper around the field">Margin</label><input id="margin" type="range" min="0" max="0.2" step="0.005" value="0" /></div>
   </div>
 
   <div class="section collapsed">
     <h2>Motion</h2>
-    <div class="row"><label for="motion" title="The noise drifts, the vortex turns, the waves roll (0 = still)">Speed</label><input id="motion" type="range" min="0" max="1" step="0.01" value="0" /></div>
+    <div class="row"><label for="motion" title="The noise drifts, the vortex turns, the waves roll (0 = still)">Speed</label><input id="motion" type="range" min="0" max="1" step="0.01" value="0.45" /></div>
   </div>
 
   <footer id="panelFooter">
@@ -179,7 +161,7 @@ const FORMATS = {
   story:    { ratio: 16 / 9,     label: "9:16",        png: [2160, 3840] },
 };
 let format = "din";
-let seed = 1 + Math.floor(Math.random() * 9999);
+let seed = 5174;   // le tirage de départ (Wave) ; New seed · N en tire un autre
 
 // Réglages lus dans le panneau (sliders, cases, couleurs)
 const SLIDERS = ["slant", "cols", "length", "lengthVar", "weight", "jitter", "lean", "tone",
@@ -202,17 +184,23 @@ const PRESETS = {
     ringSpacing: 1.6, gap: 3, twist: 0.15, fill: 0.55, gradient: 0, direction: 90, contrast: 1, noise: 0.9, noiseScale: 3.5,
     cx: 0.55, cy: 0.5, voidSize: 0.08, voidSoft: 0.05 },
   // Onde : traits verticaux qui ondulent, denses en bas, rares en haut
-  onde: { signs: "|||/\\", slant: 12, cols: 90, length: 2.4, lengthVar: 0.15, weight: 0.16, jitter: 0.15, lean: 0.04, tone: 0.2,
+  onde: { signs: "|||/\\", slant: 14, cols: 90, length: 2.4, lengthVar: 0.15, weight: 0.16, jitter: 0.15, lean: 0.04, tone: 0.2,
     rowSpacing: 1.25, waves: 1.2, amp: 0.7, fill: 0.5, gradient: 1.1, direction: 270, contrast: 1, noise: 0.4, noiseScale: 4,
-    cx: 0.5, cy: 0.4, voidSize: 0, voidSoft: 0.1 },
+    cx: 0.565, cy: 0.545, voidSize: 0, voidSoft: 0.15 },
 };
+
+// Réglages retirés du panneau (version simplifiée) : ils gardent la valeur de départ du motif.
+// Valeurs de Wave, le motif d'ouverture ; applyPreset les remplace en changeant de motif.
+const FIXED0 = { lengthVar: 0.15, jitter: 0.15, lean: 0.04, tone: 0.2, cluster: 7, mix: 0.25, repeat: 0,
+  gap: 3, reach: 0.5, centres: 1, contrast: 1, noiseScale: 4, voidSoft: 0.15 };
+let fixed = { ...FIXED0 };
 
 const state = {};
 function readState() {
-  for (const id of SLIDERS) state[id] = parseFloat($(id).value);
+  for (const id of SLIDERS) state[id] = $(id) ? parseFloat($(id).value) : fixed[id];
   state.motif = $("motifSelect").value;
   state.signs = $("signsInput").value;
-  state.roundCaps = $("roundCaps").checked;
+  state.roundCaps = false;
   state.paper = $("paperColor").value;
   state.field = $("fieldColor").value;
   state.ink = $("inkColor").value;
@@ -488,6 +476,7 @@ function applyPreset(m) {
   for (const [k, v] of Object.entries(p)) {
     if (k === "signs") $("signsInput").value = v;
     else if ($(k)) $(k).value = v;
+    else fixed[k] = v;
   }
 }
 
@@ -557,6 +546,7 @@ $("exportSvgBtn").addEventListener("click", exportSvg);
 const initial = Array.from(document.querySelectorAll("#panel input, #panel select")).map((el) => [el, el.type === "checkbox" ? el.checked : el.value]);
 $("resetBtn").addEventListener("click", () => {
   for (const [el, v] of initial) { if (el.type === "checkbox") el.checked = v; else el.value = v; }
+  fixed = { ...FIXED0 };
   time = 0; showMotifRows(); render();
 });
 $("privacyBtn").addEventListener("click", () => $("privacyDialog").showModal());
