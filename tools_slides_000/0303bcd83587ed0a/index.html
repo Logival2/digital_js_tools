@@ -6,77 +6,74 @@
 <meta name="robots" content="noindex, nofollow" />
 <title>Projects · Slides + live web</title>
 <!-- Page cachée : on y arrive par le code de ../index.html. Choisir un projet, ou en créer un. -->
-<!-- interface commune des outils (verre, typo, pilules) : panneau à gauche, projets à droite -->
+<!-- Une fenêtre de verre au centre, comme la liste des versions du dôme : couleurs et polices de ui_001 -->
 <link rel="stylesheet" href="../../ui/ui_001.css" />
-<script defer src="../../ui/ui_001.js"></script>
 <script src="db.js"></script>
 <style>
-  #panel .section > button { width: 100%; }
-  #panel .section > .field + button { margin-top: 6px; }
-  .field { display: flex; flex-direction: column; gap: 3px; }
-  #panelFooter { padding: 8px var(--pad) var(--pad); border-top: 1px dashed var(--dash); }
+  body { align-items: center; justify-content: center; padding: 24px; }
+  main {
+    width: min(460px, 100%);
+    max-height: 100%;
+    display: flex; flex-direction: column;
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(var(--blur));
+    backdrop-filter: blur(var(--blur));
+  }
+  /* en-tête sur une ligne : ← (retour à Digital tools), puis le titre */
+  header { display: flex; align-items: center; }
+  header a { padding: var(--pad); color: inherit; text-decoration: none; }
+  h1 { flex: 1; margin: 0; padding: var(--pad) var(--pad) var(--pad) 0; font-size: var(--fs-text); font-weight: 400; }
+  .mono { opacity: 0.6; }
 
-  /* ── Zone principale : les projets, en grille ── */
-  #main { flex: 1; min-width: 0; height: 100vh; overflow-y: auto; padding: 10px 10px 10px 0; box-sizing: border-box; }
-  #list {
-    list-style: none; margin: 0; padding: 0;
-    display: grid; grid-template-columns: repeat(auto-fill, 312px); gap: 22px 10px;
+  /* nouveau projet : un nom, puis Entrée ou → */
+  #newForm { display: flex; align-items: center; gap: 10px; padding: 10px var(--pad); border-top: 1px dashed var(--dash); }
+  #newForm input { flex: 1; }
+  #newForm button {
+    min-height: 26px; padding: 2px 12px; border: 0; border-radius: 999px;
+    font: inherit; color: #000; background: var(--lime); cursor: pointer;
   }
-  .proj a { display: block; color: inherit; text-decoration: none; }
-  .thumb {
-    aspect-ratio: 16 / 9; border: 1px solid var(--line); border-radius: var(--radius);
-    background: #fff; overflow: hidden; position: relative;
-    display: flex; align-items: center; justify-content: center;
-    font-family: var(--mono); font-size: var(--fs-mono); text-transform: uppercase;
-    transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* les projets : numéro, nom, date →, puis le nombre de slides et les actions */
+  #list { min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; scrollbar-width: thin; }
+  .proj { border-top: 1px dashed var(--dash); }
+  .proj a {
+    display: grid; grid-template-columns: 3em 1fr auto; align-items: baseline; gap: 4px 10px;
+    padding: 10px var(--pad); color: inherit; text-decoration: none;
   }
-  .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .thumb.dark { background: #000; color: #fff; }
-  .proj a:hover .thumb { transform: translateY(-3px); }
-  .meta { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
-  .name { font-family: var(--sans); font-size: var(--fs-text); }
-  .info { font-family: var(--mono); font-size: var(--fs-mono); opacity: 0.6; }
-  .acts { margin-left: auto; display: flex; gap: 10px; font-family: var(--mono); font-size: var(--fs-mono); }
+  .proj a:hover, .proj a:focus-visible { background: var(--pill); outline: none; }
+  .proj .info, .proj .date { font-family: var(--mono); font-size: var(--fs-mono); text-transform: none; opacity: 0.6; }
+  .proj .info { grid-column: 2; }
+  .acts { grid-column: 3; display: flex; gap: 10px; justify-content: flex-end; font-family: var(--mono); font-size: var(--fs-mono); text-transform: none; }
   .acts button { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: var(--text); opacity: 0.6; }
   .acts button:hover { opacity: 1; text-decoration: underline; }
-  #empty { height: 100%; display: flex; align-items: center; justify-content: center; text-transform: uppercase; }
-  #empty p { margin: 0; }
+  #empty { margin: 0; padding: 10px var(--pad); border-top: 1px dashed var(--dash); }
+
+  footer { display: flex; align-items: center; justify-content: space-between; padding: 10px var(--pad); border-top: 1px dashed var(--dash); }
+  #lock { padding: 0; border: 0; background: none; cursor: pointer; font: var(--fs-mono) var(--mono); text-transform: none; color: var(--text); opacity: 0.6; }
+  #lock:hover { opacity: 1; text-decoration: underline; }
 </style>
 </head>
-<body data-layout="panels">
+<body>
 
-<!-- Panneau latéral, comme dans les outils -->
-<aside id="panel">
-  <header id="panelHead">
-    <p class="eyebrow"><a class="badge backLink" href="../../" title="Back to all tools">← Digital tools</a></p>
-    <h1 class="toolTitle">Slides<br>+ live web</h1>
+<main>
+  <header>
+    <a href="../../" title="Back to Digital tools" aria-label="Back to Digital tools">←</a>
+    <h1>Slides + live web</h1>
   </header>
 
   <!-- Nouveau projet : un nom, puis Entrée -->
-  <form class="section" id="newForm">
-    <h2>New project</h2>
-    <div class="field">
-      <label for="newName">Name</label>
-      <input id="newName" type="text" spellcheck="false" placeholder="Course, talk…" />
-    </div>
-    <button type="submit" class="cta">Create project</button>
-    <p class="hint">Each project is kept in this browser, images and videos included. Open one on the right.</p>
+  <form id="newForm">
+    <input id="newName" type="text" spellcheck="false" placeholder="New project: course, talk…" aria-label="New project name" />
+    <button type="submit" title="Create project">Create</button>
   </form>
 
-  <div class="section collapsed">
-    <h2>Access</h2>
-    <button id="lock" type="button" class="pill">Lock (forget the code here)</button>
-  </div>
-
-  <footer id="panelFooter">
-    <span id="countLabel" class="mono">No project</span>
-  </footer>
-</aside>
-
-<!-- Zone principale : les projets -->
-<main id="main">
-  <div id="empty" hidden><p>Create your first project</p></div>
+  <p id="empty" class="mono" hidden>Each project is kept in this browser, images and videos included.</p>
   <ol id="list"></ol>
+
+  <footer>
+    <span id="countLabel" class="mono">No project</span>
+    <button id="lock" type="button" title="Forget the access code on this computer">Lock</button>
+  </footer>
 </main>
 
 <script>
@@ -85,34 +82,23 @@ const pad = (n) => String(n).padStart(2, "0");
 const when = (t) => new Date(t).toLocaleDateString([], { day: "numeric", month: "short" });
 const newId = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-// ── Une carte de projet : vignette (sa première image), nom, nombre de slides, actions ──
-function projCard({ href, name, info, thumb, acts = [] }) {
+// ── Une ligne de projet : numéro, nom, date →, puis le nombre de slides et les actions ──
+function projRow({ href, num, name, date, info, acts = [] }) {
   const li = document.createElement("li");
   li.className = "proj";
   const a = document.createElement("a");
   a.href = href;
-  a.append(thumb);
-  const meta = document.createElement("div");
-  meta.className = "meta";
-  meta.append(Object.assign(document.createElement("span"), { className: "name", textContent: name }),
-              Object.assign(document.createElement("span"), { className: "info", textContent: info }));
-  const box = document.createElement("span");
-  box.className = "acts";
+  const span = (className, textContent) => Object.assign(document.createElement("span"), { className, textContent });
+  a.append(span("num", num), span("name", name), span("date", date), span("info", info));
+  const box = span("acts", "");
   for (const [txt, fn] of acts) {
     const b = Object.assign(document.createElement("button"), { type: "button", textContent: txt });
-    b.onclick = fn;
+    b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); fn(); };
     box.append(b);
   }
-  meta.append(box);
-  li.append(a, meta);
+  a.append(box);
+  li.append(a);
   return li;
-}
-function thumbOf(first, src) {
-  const t = document.createElement("div");
-  t.className = "thumb";
-  if (first && first.type === "img" && src) { const i = new Image(); i.src = src; t.append(i); }
-  else { t.classList.add("dark"); t.textContent = first ? (first.type === "video" ? "Video" : first.label || "Live") : "Empty"; }
-  return t;
 }
 
 async function draw() {
@@ -120,14 +106,13 @@ async function draw() {
   // les projets de ce navigateur, le plus récent d'abord
   const projects = (await DB.all().catch(() => [])).sort((a, b) => b.updated - a.updated);
   for (const p of projects) {
-    const first = (p.slides || [])[0];
-    const src = first && first.blob ? URL.createObjectURL(first.blob) : null;
     const n = (p.slides || []).length;
-    items.push(projCard({
+    items.push(projRow({
       href: `slides.html?p=${encodeURIComponent(p.id)}`,
+      num: pad(items.length + 1),
       name: p.name,
-      info: `${pad(n)} slide${n > 1 ? "s" : ""} · ${when(p.updated)}`,
-      thumb: thumbOf(first, src),
+      date: `${when(p.updated)} →`,
+      info: `${pad(n)} slide${n > 1 ? "s" : ""}`,
       acts: [
         ["Rename", async () => { const v = prompt("Project name", p.name); if (v && v.trim()) { p.name = v.trim(); await DB.put(p); draw(); } }],
         ["Delete", async () => { if (confirm(`Delete “${p.name}” and its slides from this browser?`)) { await DB.del(p.id); draw(); } }],
@@ -139,14 +124,12 @@ async function draw() {
     const r = await fetch("deck/deck.json", { cache: "no-store" });
     if (r.ok) {
       const { slides = [] } = await r.json();
-      const f = slides[0];
-      const first = f && (f.img ? { type: "img" } : f.video ? { type: "video" } : { type: "web", label: f.label });
-      items.push(projCard({ href: "slides.html?p=published", name: "Published deck", info: `${pad(slides.length)} slides · online`, thumb: thumbOf(first, f && f.img) }));
+      items.push(projRow({ href: "slides.html?p=published", num: pad(items.length + 1), name: "Published deck", date: "online →", info: `${pad(slides.length)} slides` }));
     }
   } catch {}
   $("list").replaceChildren(...items);
   $("list").hidden = !items.length;
-  $("empty").hidden = items.length > 0;
+  $("empty").hidden = projects.length > 0;
   $("countLabel").textContent = projects.length ? `${projects.length} project${projects.length > 1 ? "s" : ""}` : "No project";
   if (!projects.length) $("newName").focus();
 }
