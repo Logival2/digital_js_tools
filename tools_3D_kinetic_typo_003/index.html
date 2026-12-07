@@ -70,16 +70,18 @@ on MingLiu.</textarea>
   <div class="section">
     <h2>Colours</h2>
     <div id="colorVersions">
-      <button type="button" data-bg="#00ff26" data-ink="#000000" title="Black type on green">Green</button>
-      <button type="button" data-bg="#ff0060" data-ink="#0000ff" title="Blue type on pink">Pink</button>
-      <button type="button" data-bg="#0000ff" data-ink="#ff0060" title="Pink type on blue">Blue</button>
+      <button type="button" data-bg="#00ff26" data-ink="#000000" title="Black type on green" aria-pressed="true">Green</button>
+      <button type="button" data-bg="#ff0060" data-ink="#0000ff" title="Blue type on pink" aria-pressed="false">Pink</button>
+      <button id="customColorsBtn" type="button" title="Choose your own colours" aria-pressed="false">Custom</button>
     </div>
+    <div id="customColors" hidden>
     <div class="swatches">
       <input id="bgColorInput" type="color" value="#00ff26" title="Background" aria-label="Background colour" />
       <input id="inkColorInput" type="color" value="#000000" title="Type" aria-label="Type colour" />
     </div>
     <div class="btnRow">
       <button id="swapColorsBtn" type="button" title="Swaps the background and the type">Swap</button>
+    </div>
     </div>
   </div>
 
@@ -924,6 +926,8 @@ controls.duration.addEventListener("input", () => {
 // Réinitialiser : tous les réglages, le format, le mode et le lecteur
 $("resetBtn").addEventListener("click", () => {
   resetControls();
+  customColors = null;
+  showColorVersion(colorButtons[0]);
   lastDuration = loopDuration();
   applyFormat("portrait");
   setMode("image"); // remet aussi le lecteur au début, en lecture
@@ -931,13 +935,29 @@ $("resetBtn").addEventListener("click", () => {
 
 $("swapColorsBtn").addEventListener("click", () => {
   [controls.bgColor.value, controls.inkColor.value] = [controls.inkColor.value, controls.bgColor.value];
+  keepCustomColors();
 });
 
-// Versions de couleur : noir sur vert, bleu sur rose, rose sur bleu
-document.querySelectorAll("#colorVersions button").forEach((btn) => btn.addEventListener("click", () => {
-  controls.bgColor.value = btn.dataset.bg;
-  controls.inkColor.value = btn.dataset.ink;
+// Versions de couleur : noir sur vert, bleu sur rose, ou Custom.
+// Custom part des couleurs affichées, puis retrouve celles qu'on y a choisies.
+const colorButtons = [...document.querySelectorAll("#colorVersions button")];
+let customColors = null;
+function keepCustomColors() {
+  customColors = { bg: controls.bgColor.value, ink: controls.inkColor.value };
+}
+function showColorVersion(btn) {
+  colorButtons.forEach((b) => b.setAttribute("aria-pressed", b === btn));
+  $("customColors").hidden = btn !== $("customColorsBtn");
+}
+colorButtons.forEach((btn) => btn.addEventListener("click", () => {
+  const colors = btn === $("customColorsBtn") ? customColors : btn.dataset;
+  if (colors) {
+    controls.bgColor.value = colors.bg;
+    controls.inkColor.value = colors.ink;
+  }
+  showColorVersion(btn);
 }));
+[controls.bgColor, controls.inkColor].forEach((el) => el.addEventListener("input", keepCustomColors));
 
 $("privacyBtn").addEventListener("click", () => $("privacyDialog").showModal());
 

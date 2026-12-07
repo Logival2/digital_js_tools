@@ -32,13 +32,14 @@
   grid-template-columns: repeat(3, 1fr);
 }
 
-/* Les versions de couleur : fond et typo, comme sur l'affiche */
+/* Les versions de couleur : fond et typo, comme sur l'affiche ; Custom ouvre les sélecteurs */
 #colorVersions {
   display: flex;
   gap: 4px;
-  margin-bottom: 8px;
 }
 #panel #colorVersions button { flex: 1; }
 #panel #colorVersions [data-bg="#00ff26"] { background: #00ff26; color: #000; }
 #panel #colorVersions [data-bg="#ff0060"] { background: #ff0060; color: #00f; }
-#panel #colorVersions [data-bg="#0000ff"] { background: #00f; color: #ff0060; }
+#panel #customColorsBtn[aria-pressed="true"] { background: var(--ink); }
+#customColors { margin-top: 8px; }
+#customColors .btnRow { margin-top: 8px; }
