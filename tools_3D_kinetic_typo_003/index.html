@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>3D kinetic type</title>
+<!-- interface commune des outils (verre, typo, sliders), puis la mise en page propre à l'outil -->
+<link rel="stylesheet" href="../ui/ui_001.css" />
+<link rel="stylesheet" href="style.css" />
+<script defer src="../ui/ui_001.js"></script>
+</head>
+<body data-mobile="ok" data-layout="panels">
+
+<!-- Panneau latéral (paramètres) -->
+<aside id="panel">
+
+  <!-- En-tête : retour au menu, titre (dessiné en Nord Regular par ui_001.js) -->
+  <header id="panelHead">
+    <p class="eyebrow"><a class="badge backLink" href="../" title="Back to all tools">← Digital tools</a></p>
+    <h1 class="toolTitle">3D kinetic<br>type</h1>
+  </header>
+
+  <div class="section">
+    <h2>Text</h2>
+    <textarea id="textInput" rows="4" maxlength="200" aria-label="Text" spellcheck="false">Nord-Pro for
+Nordway®
+A font based
+on MingLiu.</textarea>
+    <label class="check" title="Every other poster is in the second language"><input id="bilingualToggle" type="checkbox" checked /> Second language</label>
+    <textarea id="text2Input" rows="6" maxlength="200" aria-label="Text in the second language" spellcheck="false">Nord-Pro
+爲Nordway®
+打造
+以細明體
+爲基礎的
+字體</textarea>
+    <div class="row">
+      <label for="fontSelect">Font</label>
+      <select id="fontSelect" class="asPills">
+        <option value="Nord Regular" selected>Regular</option>
+        <option value="Nord SemiBold">SemiBold</option>
+        <option value="Nord Mono">Mono</option>
+      </select>
+    </div>
+    <div class="row"><label for="sizeSlider" title="Long texts shrink to fit the page">Size</label><input id="sizeSlider" type="range" min="0.05" max="0.5" step="0.001" value="0.194" /></div>
+    <div class="row"><label for="lineHeightSlider">Line height</label><input id="lineHeightSlider" type="range" min="0.6" max="1.6" step="0.01" value="0.91" /></div>
+    <label class="check"><input id="logoToggle" type="checkbox" checked /> Nordway logo</label>
+  </div>
+
+  <div class="section">
+    <h2>3D effect</h2>
+    <select id="effectSelect" class="asPills" aria-label="3D effect">
+      <option value="grid">Grid</option>
+      <option value="drum">Drum</option>
+      <option value="blocks" selected>Blocks</option>
+    </select>
+    <div class="row"><label for="depthSlider" title="Grid, Drum: how far the camera pulls back. Blocks: height of the blocks">Depth</label><input id="depthSlider" type="range" min="0" max="1" step="0.01" value="0.5" /></div>
+    <div class="row"><label for="delaySlider" title="Delay from one column or row to the next">Offset</label><input id="delaySlider" type="range" min="0" max="1" step="0.01" value="0.3" /></div>
+    <div class="row"><label for="swaySlider" title="How much the view turns during the move">Swing</label><input id="swaySlider" type="range" min="-70" max="70" step="1" value="39" data-unit="°" /></div>
+    <div class="row"><label for="pauseSlider" title="Time spent on the flat poster">Pause</label><input id="pauseSlider" type="range" min="0" max="0.8" step="0.01" value="0.1" /></div>
+  </div>
+
+  <div class="section">
+    <h2>View</h2>
+    <div class="row"><label for="tiltSlider">Tilt</label><input id="tiltSlider" type="range" min="-80" max="80" step="1" value="0" data-unit="°" /></div>
+    <div class="row"><label for="yawSlider">Angle</label><input id="yawSlider" type="range" min="-80" max="80" step="1" value="0" data-unit="°" /></div>
+    <div class="row"><label for="zoomSlider">Zoom</label><input id="zoomSlider" type="range" min="0.3" max="4" step="0.01" value="1" /></div>
+    <p class="hint">Drag on the image to rotate, scroll to zoom.</p>
+  </div>
+
+  <div class="section">
+    <h2>Colours</h2>
+    <div class="swatches">
+      <input id="bgColorInput" type="color" value="#00ff26" title="Background" aria-label="Background colour" />
+      <input id="inkColorInput" type="color" value="#000000" title="Type" aria-label="Type colour" />
+    </div>
+    <div class="btnRow">
+      <button id="swapColorsBtn" type="button" title="Swaps the background and the type">Swap</button>
+    </div>
+  </div>
+
+  <footer id="panelFooter">
+    <button id="resetBtn" type="button">Reset</button>
+    <button id="privacyBtn" type="button">Privacy · GDPR</button>
+  </footer>
+</aside>
+
+<dialog id="privacyDialog" aria-labelledby="privacyTitle">
+  <h2 id="privacyTitle">Privacy · GDPR</h2>
+  <h3>Data controller</h3>
+  <p>Valentin Maynadié — contact: <a href="mailto:valentinmaynadie@gmail.com">valentinmaynadie@gmail.com</a></p>
+  <h3>Exports</h3>
+  <p>PNG and MP4 files are made locally, in your browser. Nothing is sent to a server.</p>
+  <h3>Cookies and tracking</h3>
+  <p>This site uses no cookies, no analytics and no user accounts. Fonts are served with the page.</p>
+  <h3>Third-party services</h3>
+  <ul>
+    <li>jsDelivr — MP4 video muxer, when you export.</li>
+  </ul>
+  <p>These services receive your IP address, which they need to send the files.</p>
+  <h3>Your rights</h3>
+  <p>This site keeps no personal data. For any question about your rights (access, rectification, erasure, objection), write to the address above. You can also contact the CNIL, the French data protection authority (cnil.fr).</p>
+  <form method="dialog"><button type="submit">Close</button></form>
+</dialog>
+
+<!-- Zone principale : l'affiche -->
+<div id="main">
+  <div id="frame" data-crop>
+    <canvas id="view"></canvas>
+  </div>
+</div>
+
+<!-- Panneau de droite : mode, format, lecteur, export -->
+<aside id="rightPanel">
+  <div id="modeSwitch" role="group" aria-label="Mode">
+    <button type="button" data-mode="image" aria-pressed="true">Image</button>
+    <button type="button" data-mode="video" aria-pressed="false">Video</button>
+  </div>
+
+  <div id="formatButtons">
+    <button type="button" data-format="din">A4</button>
+    <button type="button" data-format="square">1:1</button>
+    <button type="button" data-format="portrait">4:5</button>
+    <button type="button" data-format="story">9:16</button>
+  </div>
+  <p id="formatInfo"></p>
+
+  <div id="motionControls">
+    <div id="transport">
+      <button type="button" data-action="start" title="Start" aria-label="Start">
+        <svg viewBox="0 0 16 16"><rect x="3" y="3" width="2" height="10"/><polygon points="13,3 13,13 6,8"/></svg>
+      </button>
+      <button type="button" data-action="prev" title="Previous frame" aria-label="Previous frame">
+        <svg viewBox="0 0 16 16"><polygon points="12,3 12,13 4,8"/></svg>
+      </button>
+      <button type="button" data-action="pause" title="Pause" aria-label="Pause">
+        <svg viewBox="0 0 16 16"><rect x="4" y="3" width="3" height="10"/><rect x="9" y="3" width="3" height="10"/></svg>
+      </button>
+      <button type="button" data-action="play" title="Play" aria-label="Play">
+        <svg viewBox="0 0 16 16"><polygon points="4,3 4,13 12,8"/></svg>
+      </button>
+      <button type="button" data-action="next" title="Next frame" aria-label="Next frame">
+        <svg viewBox="0 0 16 16"><polygon points="3,3 3,13 10,8"/><rect x="11" y="3" width="2" height="10"/></svg>
+      </button>
+    </div>
+    <p id="motionTimeLabel"></p>
+  </div>
+
+  <div class="row">
+    <label for="durationSelect">Duration</label>
+    <select id="durationSelect" class="asPills">
+      <option value="5">5 s</option>
+      <option value="10" selected>10 s</option>
+      <option value="15">15 s</option>
+    </select>
+  </div>
+
+  <div id="exportRow">
+    <button id="exportBtn" type="button">Export PNG</button>
+    <button id="exportMp4Btn" type="button" hidden>Export MP4</button>
+    <!-- bouton carré noir : enregistre l'onglet entier en vidéo -->
+    <button id="extraBtn" type="button" aria-label="Record the tab as a video" title="Record the tab as a video"></button>
+  </div>
+</aside>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+
+// ── Éléments de l'interface ──
+const frameEl = $("frame");
+const mainEl = $("main");
+const view = $("view");
+const viewCtx = view.getContext("2d");
+const formatButtons = Array.from(document.querySelectorAll("#formatButtons button"));
+const modeButtons = Array.from(document.querySelectorAll("#modeSwitch button"));
+const transportButtons = Array.from(document.querySelectorAll("#transport button"));
+
+// Tous les réglages : lus à la volée, remis par défaut avec Réinitialiser
+const controls = {
+  text: $("textInput"),
+  bilingual: $("bilingualToggle"),
+  text2: $("text2Input"),
+  font: $("fontSelect"),
+  size: $("sizeSlider"),
+  lineHeight: $("lineHeightSlider"),
+  logo: $("logoToggle"),
+  effect: $("effectSelect"),
+  depth: $("depthSlider"),
+  delay: $("delaySlider"),
+  sway: $("swaySlider"),
+  pause: $("pauseSlider"),
+  tilt: $("tiltSlider"),
+  yaw: $("yawSlider"),
+  zoom: $("zoomSlider"),
+  bgColor: $("bgColorInput"),
+  inkColor: $("inkColorInput"),
+  duration: $("durationSelect"),
+};
+// Valeurs par défaut lues dans le HTML lui-même (et pas dans l'état courant :
+// au rechargement, le navigateur restaure les anciens réglages dans les champs)
+function htmlDefault(el) {
+  if (el.type === "checkbox") return el.defaultChecked;
+  if (el.tagName === "SELECT") return (Array.from(el.options).find((o) => o.defaultSelected) ?? el.options[0]).value;
+  return el.defaultValue;
+}
+const DEFAULTS = Object.fromEntries(Object.entries(controls).map(([k, el]) => [k, htmlDefault(el)]));
+function resetControls() {
+  for (const [k, el] of Object.entries(controls)) {
+    if (el.type === "checkbox") el.checked = DEFAULTS[k];
+    else el.value = DEFAULTS[k];
+  }
+}
+resetControls(); // la page démarre toujours sur les réglages par défaut
+const num = (k) => Number(controls[k].value);
+const on = (k) => controls[k].checked;
+
+const FORMATS = {
+  din:      { w: 1240, h: 1754 }, // DIN A4 portrait, 150 dpi
+  square:   { w: 1080, h: 1080 },
+  portrait: { w: 1080, h: 1350 },
+  story:    { w: 1080, h: 1920 },
+};
+let currentFormat = "portrait"; // 4:5 Instagram par défaut
+const SCENE_MARGIN = 40;
+
+// ── Polices ──
+const FONT_FILES = {
+  "Nord Regular": "../fonts/Nord_pro_regular.ttf",
+  "Nord SemiBold": "../fonts/Nord_pro_SemiBold.ttf",
+  "Nord Mono": "../fonts/Nord_pro_mono.ttf",
+  // le chinois : la police complète (14 Mo, sous licence) reste sur l'ordinateur ; en ligne, seulement les
+  // signes de l'affiche. Un autre signe tapé en ligne prend la police chinoise du système du visiteur
+  "MingLiU": ["../fonts/MingLiU-Repaired.ttf", "../fonts/MingLiU-affiche.ttf"],
+};
+const ready = new Set();
+for (const [name, files] of Object.entries(FONT_FILES)) {
+  // nom à part : jamais la police de remplacement du navigateur, même un instant
+  new FontFace(`3D ${name}`, [files].flat().map((f) => `url('${f}')`).join(", ")).load().then((face) => {
+    document.fonts.add(face);
+    ready.add(name);
+    layout();
+  }).catch((err) => console.error(`Could not load the ${name} font:`, err));
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Lettres → tracés. Chaque lettre est dessinée une fois en très grand, puis son contour est suivi
+// (marching squares) et simplifié en polygones. Ces points sont ensuite projetés en 3D un par un :
+// la lettre reste nette même quand la caméra passe au travers. Aucun fichier de police à lire,
+// donc l'outil marche aussi ouvert par double-clic.
+// Repère : 1 = le corps de la police, y vers le bas, 0 = la ligne de base.
+// ═══════════════════════════════════════════════════════════════════
+const EM = 900, PAD = 300, ABOVE = 1200, TALL = 1700; // dessin de la lettre, en px
+const tracer = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+
+function traceGlyph(char, font) {
+  tracer.font = `${EM}px "3D ${font}"`;
+  const advance = tracer.measureText(char).width;
+  const w = Math.ceil(advance) + PAD * 2, h = TALL;
+  tracer.canvas.width = w;
+  tracer.canvas.height = h;
+  tracer.font = `${EM}px "3D ${font}"`;
+  tracer.fillText(char, PAD, ABOVE);
+  const px = tracer.getImageData(0, 0, w, h).data;
+  const A = (x, y) => px[(y * w + x) * 4 + 3];
+
+  // une arête du contour = entre deux pixels voisins, l'un dedans, l'autre dehors ; next : la suivante
+  const next = new Map();
+  for (let y = 0; y < h - 1; y++) {
+    for (let x = 0; x < w - 1; x++) {
+      const a = A(x, y) > 127, b = A(x + 1, y) > 127, c = A(x + 1, y + 1) > 127, d = A(x, y + 1) > 127;
+      if (a === b && b === c && c === d) continue;
+      const p = (y * w + x) * 2;
+      const corners = [a, b, c, d], edges = [p, p + 3, p + w * 2, p + 1]; // haut, droite, bas, gauche
+      for (let i = 0; i < 4; i++) {
+        if (!corners[i] || corners[(i + 1) % 4]) continue; // on sort de la lettre ici…
+        let j = i + 1;
+        while (corners[j % 4] || !corners[(j + 1) % 4]) j++; // … et on y rentre là
+        next.set(edges[i], edges[j % 4]);
+      }
+    }
+  }
+  // position exacte sur l'arête, d'après l'anticrénelage
+  const point = (e) => {
+    const i = e >> 1, x = i % w, y = (i / w) | 0, v = e & 1;
+    const p = A(x, y), q = v ? A(x, y + 1) : A(x + 1, y), k = (127.5 - p) / (q - p);
+    return [x + (v ? 0 : k) + 0.5 - PAD, y + (v ? k : 0) + 0.5 - ABOVE];
+  };
+  const loops = [];
+  while (next.size) {
+    const start = next.keys().next().value, pts = [];
+    for (let e = start; next.has(e); ) {
+      pts.push(point(e));
+      const n = next.get(e);
+      next.delete(e);
+      e = n;
+    }
+    if (pts.length > 8) loops.push(pts);
+  }
+  const polys = (tolerance) => loops.map((l) => simplify(l, tolerance).flatMap(([x, y]) => [x / EM, y / EM]));
+  return { char, advance: advance / EM, fine: polys(0.22), coarse: polys(3) };
+}
+
+// Douglas-Peucker : ne garde que les points qui comptent
+function simplify(pts, tolerance) {
+  const keep = new Uint8Array(pts.length + 1), P = [...pts, pts[0]];
+  const half = pts.length >> 1;
+  keep[0] = keep[half] = 1;
+  const stack = [[0, half], [half, pts.length]];
+  while (stack.length) {
+    const [i, j] = stack.pop(), [x, y] = P[i], dx = P[j][0] - x, dy = P[j][1] - y, len = Math.hypot(dx, dy) || 1;
+    let far = 0, at = 0;
+    for (let k = i + 1; k < j; k++) {
+      const dist = Math.abs((P[k][0] - x) * dy - (P[k][1] - y) * dx) / len;
+      if (dist > far) { far = dist; at = k; }
+    }
+    if (far > tolerance) { keep[at] = 1; stack.push([i, at], [at, j]); }
+  }
+  return pts.filter((_, i) => keep[i]);
+}
+
+const glyphCache = new Map();
+function glyph(char, font) {
+  const key = font + char;
+  if (!glyphCache.has(key)) glyphCache.set(key, traceGlyph(char, font));
+  return glyphCache.get(key);
+}
+
+// Les écritures chinoise et japonaise passent en MingLiU réparée, le reste dans la police choisie
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303f\uff00-\uffef]/u;
+const CJK_FONT = "MingLiU";
+const measure = (s, font) => {
+  tracer.font = `${EM}px "3D ${font}"`;
+  tracer.textRendering = "optimizeLegibility"; // crénage complet, espaces compris
+  return tracer.measureText(s).width / EM + TRACKING * Math.max(0, Array.from(s).length - 1);
+};
+
+// Le logo, vectorisé d'après LOGO_TYPO.png (px du fichier) : le mot, et son ® qui sert aussi dans les textes
+const LOGO_WORD = [[307.5,0.5,314.5,0,325.5,0.2,333.5,1.2,342.5,3.3,350.5,6.1,359.5,10.1,369.5,16.1,379,23.5,387.5,31.7,391.9,36.5,396.8,42.5,401.8,49.5,407.8,59.5,411.8,67.5,415.2,75.5,415.8,76.5,420.8,90.5,422.8,97.5,426,110.5,426.5,111,427.5,111.3,428.5,111.1,429.5,109.5,429.5,64.5,428.8,52.5,427.8,45.5,426.8,41.5,424.8,36.5,421.5,32.6,418.5,30.1,415.5,28.3,412.5,27.2,404.5,25.2,401.5,24.9,399.2,23.5,398,21.5,397.9,20.5,398.1,10.5,399.5,8.5,401.5,7.2,503.5,7.1,508.5,7.2,519.5,8,528.5,9.2,541.5,12.3,550.5,15.3,554.5,17.1,562.5,21.1,568.5,25,572.5,28,579.3,34.5,582.8,38.5,585.8,42.5,590.9,51.5,592.8,55.5,594.9,61.5,596.9,68.5,597.9,73.5,598.9,80.5,599.5,89.5,599.5,97.5,598.8,107.5,597.8,113.5,594.7,124.5,592.7,129.5,590.7,133.5,584.9,142.5,579.5,148.9,573.4,154.5,564.5,161,555.5,165.9,551.5,167.8,543.5,171,532.6,174.5,531.7,175.5,531.3,177.5,534.2,183.5,547.8,209.5,553.2,220.5,553.9,221.5,565.1,243.5,565.8,244.5,571.2,255.5,584.8,281.5,590.2,292.5,594,299.5,598.5,304.5,601.5,306.7,605.5,308.7,612.5,310.9,618.5,311.7,621.5,311.7,628.5,310.8,635.5,309,638.5,307.8,643.5,304.9,645.9,302.5,647.7,299.5,649.7,294.5,650.8,289.5,651.9,279.5,652,59.5,651.7,53.5,650.8,46.5,649.6,41.5,647.8,36.5,645,32.5,642.5,30.1,639.5,28.3,632.5,26.2,623.5,24.8,621.5,23.5,620.2,21.5,620.1,12.5,620.3,10.5,621.7,8.5,624.5,7.1,719.5,7.2,732.5,8.2,739.5,9.2,749.5,11.3,756.5,13.2,765.5,16.3,777.5,22,787.5,28.1,795.5,34,805.5,43.5,810,48.5,816,56.5,819.8,62.5,822,66.5,823.5,67.5,825.3,66.5,825.7,65.5,817.1,33.5,816.8,31.5,816,29.5,814.7,27.5,812.2,25.5,808.5,24.2,805.5,23.9,803.5,23,802.2,21.5,801.8,19.5,801.8,10.5,802.5,8.5,803.3,7.5,805.5,6.3,806.5,6.2,874.5,6.2,875.5,6.2,877.5,7.2,878.6,8.5,879.2,10.5,878.9,21.5,876.5,23.7,872.5,24.3,869.5,25.2,867.5,26.2,864.2,29.5,863.5,32.5,906.1,202.5,906.8,204.5,907.5,205.5,908.8,204.5,936.4,86.5,935.9,83.5,930.1,62.5,926.8,49.5,924,40.5,922,35.5,918.6,29.5,916.5,27.5,914.5,26.2,912.5,25.4,904.5,23.9,902.9,22.5,902.2,21.5,901.8,19.5,902.1,9.5,903.7,7.5,904.5,7,906.5,6.5,983.5,6.5,985.5,7.1,987.8,9.5,988,10.5,988,20.5,987,22.5,985.5,23.8,974.5,25.4,971.5,26.2,967.5,28,965.5,29.7,964,31.5,963.1,33.5,963,38.5,987.2,128.5,989.8,137.5,994.2,154.5,996.8,163.5,1001.2,180.5,1003.8,189.5,1008.2,206.5,1009.5,208.7,1010.8,207.5,1014.2,191.5,1014.7,190.5,1017.2,178.5,1024.8,146.5,1025.3,143.5,1025.8,142.5,1026.2,139.5,1027.8,133.5,1028.3,130.5,1049.5,38.5,1049.5,36.5,1048.8,33.5,1047.8,31.5,1045.5,28.9,1043.5,27.2,1041.5,26.1,1039.5,25.2,1034.5,23.9,1032.5,22.4,1031.5,19.5,1031.5,11.5,1031.9,9.5,1033.5,7.4,1036.5,6.5,1091.5,6.5,1094.5,7.4,1096.2,9.5,1096.5,11.5,1096.5,19.5,1095.7,21.5,1094.5,22.9,1092.5,23.6,1088.5,24.2,1086.5,25.2,1082.1,29.5,1079.1,34.5,1077.1,39.5,1075.2,45.5,1070.7,65.5,1070.2,66.5,1069.8,69.5,1069.3,70.5,1063.8,94.5,1062.2,100.5,1056.7,124.5,1056.2,125.5,1055.8,128.5,1055.3,129.5,1049.8,153.5,1048.2,159.5,1044.8,174.5,1043.2,180.5,1042.7,183.5,1042.2,184.5,1037.7,204.5,1037.2,205.5,1036.8,208.5,1036.3,209.5,1030.8,233.5,1029.2,239.5,1023.7,263.5,1023.2,264.5,1022.8,267.5,1022.3,268.5,1016.8,292.5,1013.3,306.5,1012.9,310.5,1013.5,311.1,1014.5,311.3,1018.5,310.9,1021.5,310,1025.5,307.8,1028.5,305,1031.7,299.5,1036.7,286.5,1042.7,268.5,1043.4,265.5,1044.8,261.5,1050.8,241.5,1058.3,214.5,1059.7,210.5,1060.3,207.5,1061.7,203.5,1062.3,200.5,1062.8,199.5,1083.3,127.5,1084.7,123.5,1085.3,120.5,1086.7,116.5,1118.4,5.5,1119.1,3.5,1120.5,2,1122.5,1.2,1126.5,1.3,1128.5,2.5,1130,4.5,1147.1,61.5,1148.8,66.5,1149.2,68.5,1151.8,76.5,1152.2,78.5,1161.8,109.5,1162.2,111.5,1164.8,119.5,1165.2,121.5,1167.8,129.5,1172.2,144.5,1174.8,152.5,1175.2,154.5,1187.8,195.5,1188.2,197.5,1190.8,205.5,1197.3,227.5,1197.8,228.5,1198.2,230.5,1200.8,238.5,1201.2,240.5,1210.8,271.5,1211.2,273.5,1214.2,282.5,1217.2,290.5,1219,294.5,1222.5,301.5,1225,305.5,1228.5,308.8,1232.5,310.6,1235.5,310.8,1242.5,309.9,1246.5,308.5,1251.5,305.8,1256,301.5,1258.5,297.5,1259.9,293.5,1260.8,288.5,1261.8,279.5,1262.1,271.5,1262.1,184.5,1255.8,170.5,1253.2,165.5,1247.8,153.5,1245.2,148.5,1239.8,136.5,1237.2,131.5,1231.8,119.5,1229.2,114.5,1214.8,83.5,1202.8,59.5,1191.8,40.5,1186.8,33.5,1183,29.5,1178.5,27.1,1174.5,26.2,1169.5,25.9,1167.5,24.5,1166.3,22.5,1166.2,21.5,1166.2,11.5,1166.4,10.5,1167.5,8.7,1168.5,8,1169.5,7.4,1171.5,7.1,1250.5,7.1,1252.5,7.3,1254.5,8.5,1255.8,10.5,1256,11.5,1256,21.5,1255.7,23.5,1253.5,25.9,1249.5,26.7,1244.5,27.2,1240.5,28.1,1237.5,29.2,1234.5,31.3,1232.9,33.5,1232.1,35.5,1232.1,41.5,1233.1,45.5,1235,50.5,1252.1,84.5,1253.8,87.5,1277.2,134.5,1278.9,137.5,1284.3,148.5,1285.5,149.6,1286.5,149.7,1288.1,148.5,1289.7,145.5,1291.3,141.5,1299.7,124.5,1301.3,120.5,1303.9,115.5,1306.1,110.5,1308.7,105.5,1310.3,101.5,1317.7,86.5,1319.3,82.5,1326.7,67.5,1328.3,63.5,1332.8,54.5,1334.7,50.5,1336.8,44.5,1337.8,40.5,1338.1,34.5,1338,33.5,1336.5,30.8,1333.5,28.3,1330.5,27.2,1323.5,26.5,1321.5,26,1320.5,25.3,1319.1,23.5,1318.8,12.5,1319.1,10.5,1319.5,9.7,1320.6,8.5,1321.5,8,1323.5,7.5,1387.5,7.5,1389.5,7.9,1390.5,8.5,1391.5,9.6,1392.1,11.5,1392.2,21.5,1391.9,23.5,1390.5,25.4,1389.5,26,1381.5,27.3,1379.5,28,1375.5,30.2,1372.5,32.7,1370,35.5,1363.1,45.5,1358.1,54.5,1354.1,62.5,1349.7,72.5,1343.3,85.5,1342.7,87.5,1336.3,100.5,1334.7,104.5,1318.7,138.5,1297.2,184.5,1297.3,277.5,1298.3,287.5,1300.1,295.5,1301.5,299.5,1303.1,302.5,1305.5,305,1308.5,306.9,1312.5,308.6,1316.5,309.8,1322.5,310.8,1331.5,311.5,1332.5,312,1334,313.5,1334.5,314.5,1334.8,316.5,1334.6,325.5,1333.5,327.5,1331.5,328.8,1330.5,329,1156.5,329.1,1154.5,328.7,1153,327.5,1152,325.5,1151.9,315.5,1152.5,313.7,1153.5,312.5,1155.5,311.5,1161.5,310.9,1167.5,309.8,1172.5,307.8,1175.7,304.5,1176.7,302.5,1177.8,297.5,1177.7,291.5,1176.8,285.5,1174.6,275.5,1171.8,265.5,1160.6,229.5,1159.5,228,1157.5,227.2,1081.5,227.2,1080.5,227.3,1079.5,227.9,1078.5,228.9,1078.1,229.5,1076.2,236.5,1064.2,283.5,1063.2,290.5,1063.1,297.5,1064,303.5,1066.5,307.7,1069.5,309.8,1072.5,310.8,1080.5,311.9,1082.8,313.5,1083.8,316.5,1083.8,325.5,1083,327.5,1081.5,329,1078.5,329.8,1004.5,329.8,1003.5,329.8,1001.5,329,1000.1,327.5,999.2,324.5,997.8,317.5,989.8,286.5,987.2,277.5,978.9,245.5,978.2,243.5,976.8,237.5,974.2,228.5,972.8,222.5,962.9,185.5,962.2,183.5,952.8,147.5,950.8,140.5,950.5,140.2,949.5,140.1,949.1,140.5,948.2,143.5,945.8,154.5,944.2,160.5,927.7,230.5,927.2,231.5,926.8,234.5,926.3,235.5,922.7,251.5,922.2,252.5,921.8,255.5,921.3,256.5,917.7,272.5,917.2,273.5,905.8,322.5,904.7,326.5,903.5,328.4,900.5,329.7,898.5,329.8,896.5,328.9,895.1,327.5,894.1,324.5,847.8,148.5,847,146.5,846.5,146.1,845.5,145.9,844.5,146,843.8,146.5,843.3,147.5,843.9,160.5,843.8,181.5,842.8,196.5,840.8,212.5,837.8,227.5,833.9,241.5,829.7,253.5,824.8,264.5,818.9,275.5,812.8,284.5,805.5,293.5,797.5,301.5,793.5,304.9,785.5,310.8,778.5,315,768.5,319.8,757.5,323.8,746.5,326.6,738.5,327.9,730.5,328.9,721.5,329.3,565.5,329.3,563.5,329.1,561.5,327.5,560.3,325.5,537.1,278.5,536.8,277.5,520.2,244.5,519.9,243.5,498.5,200.5,490.8,184.5,489.5,182.5,488.5,181.9,486.5,181.5,464.5,182.9,463.4,183.5,463,184.5,462.9,270.5,463.2,279.5,464.2,287.5,466.3,295.5,468.2,299.5,472.5,304.5,475.5,306.8,479.5,308.8,486.5,310.7,495.5,312,497.6,313.5,498.7,316.5,498.7,324.5,497.6,327.5,496.5,328.6,494.5,329.3,400.5,329.3,398.5,329.1,396.4,327.5,395.3,324.5,395.3,316.5,396.2,313.5,397.5,312.2,408.5,309.9,413.5,308,415.5,306.8,418.5,304.6,421.5,301.4,422.9,299.5,424.7,295.5,425.8,291.5,426.8,285.5,427.9,270.5,427.9,225.5,427.4,224.5,426.5,224,425.5,224,424.1,225.5,421.8,235.5,418.6,246.5,414.7,257.5,409.8,268.5,402.9,281.5,397.8,289.5,392,297.5,386.9,303.5,380.5,310,372.5,316.8,361.5,324,353.5,328,342.5,331.9,335.5,333.6,328.5,334.7,324.5,335,305.5,334.8,298.5,333.8,293.5,332.6,284.5,329.8,275.5,325.9,266.5,320.7,258.5,314.8,253.5,310.5,246.5,303.4,239.1,294.5,232.2,284.5,227.5,276.5,222.5,266.5,220.2,261.5,218.8,257.5,218.2,256.5,213.2,241.5,209.8,227.5,209,225.5,208.5,225,207.5,224.8,206.5,224.8,205.7,225.5,205.3,226.5,205.3,328.5,204.5,331.5,202.5,333,200.5,333.5,197.5,332.9,196.5,332.2,195.2,330.5,161.2,272.5,160.8,271.5,158.2,267.5,144.2,243.5,143.8,242.5,127.2,214.5,119.8,201.5,110.2,185.5,109.8,184.5,103.2,173.5,95.8,160.5,86.2,144.5,85.8,143.5,79.2,132.5,71.8,119.5,62.2,103.5,54.8,90.5,48.5,79.9,47.5,78.7,46.5,78.7,46,79.5,46,259.5,46.2,266.5,47.2,279.5,48.1,285.5,50.2,294.5,52.3,299.5,54.1,302.5,56.7,305.5,61.5,308.9,66.5,310.8,73.5,312,75.5,313.4,76.2,314.5,76.7,316.5,76.7,324.5,75.6,327.5,74.5,328.6,72.5,329.3,5.5,329.2,3.5,328.5,2.5,327.4,1.7,325.5,1.5,317.5,2,314.5,2.6,313.5,4.5,312,9.5,310.7,11.5,309.8,15.5,306.5,17.7,303.5,19.8,298.5,21.8,290.5,22.8,280.5,23.1,264.5,23.1,48.5,23,47.5,17.5,36.5,15.8,33.5,13.5,30.5,9.5,27.1,7.5,26.1,2.5,24.8,1,23.5,0.1,21.5,0,20.5,0.1,11.5,0.3,10.5,1,9.5,2.5,8.2,5.5,7.8,46.5,7.8,48.5,8.2,50,9.5,63.8,32.5,64.2,33.5,66.8,37.5,67.2,38.5,69.8,42.5,70.2,43.5,88.8,74.5,89.2,75.5,91.8,79.5,92.2,80.5,110.8,111.5,111.2,112.5,113.8,116.5,114.2,117.5,132.8,148.5,133.2,149.5,135.8,153.5,136.2,154.5,154.8,185.5,155.2,186.5,157.8,190.5,158.2,191.5,176.8,222.5,177.2,223.5,179.8,227.5,180.2,228.5,181.5,229.8,182.5,229.5,183.1,228.5,183.1,72.5,182.8,63.5,181.9,53.5,180.9,46.5,178.8,38.5,176.5,33.6,174.7,31.5,171.5,29,169.5,28.1,167.5,27.3,162.5,26.2,158.5,25.8,156.5,25.2,155.5,24.9,154,23.5,153.1,21.5,153.1,12.5,153.2,11.5,154.1,9.5,155.5,8.2,158.5,7.5,221.5,7.5,223.5,7.9,224.5,8.5,226,10.5,226.2,21.5,225.5,23.3,223.5,25,218.5,26.2,215.5,27.2,212.5,29,210.3,31.5,209.3,33.5,208.2,37.5,207.2,43.5,206.2,54.5,205.7,77.5,205.7,108.5,206,110.5,206.5,111,207.5,111.2,208.5,111,209.2,110.5,209.8,109.5,213.2,95.5,213.7,94.5,216.3,85.5,222.3,70.5,227.3,60.5,230.1,55.5,238.1,43.5,247.1,32.5,253.5,26,261.5,19.2,265.5,16.2,273.5,11.2,281.5,7.2,289.5,4.2,297.5,2.1,302.5,1.1],[307.5,21.4,300.5,23.2,292.5,27,287.5,30.2,280.3,36.5,274,43.5,268.3,51.5,263.1,60.5,256.3,75.5,252.3,87.5,249.1,99.5,247.2,108.5,244.2,128.5,243.2,139.5,242.2,161.5,242.3,179.5,243.2,196.5,245.1,214.5,247.2,227.5,249.3,237.5,253.2,251.5,257.2,262.5,257.8,263.5,261.2,271.5,266.2,280.5,270.2,286.5,273.2,290.5,277.5,295.5,281.6,299.5,288.5,304.9,295.5,308.9,299.5,310.6,307.5,312.8,314.5,313.5,319.5,313.5,326.5,312.7,330.5,311.8,336.5,309.8,342.5,306.8,349.5,301.9,355.5,296.4,361.5,289.5,368.5,279.2,370.7,275.5,375.7,265.5,379.1,256.5,379.7,255.5,383.7,242.5,386.8,229.5,388.8,218.5,390.8,202.5,391.2,195.5,391.8,189.5,392.2,176.5,391.8,146.5,390.7,131.5,388.9,117.5,386.8,105.5,383.8,92.5,379,77.5,374.8,67.5,370.8,59.5,365.9,51.5,360.9,44.5,355.7,38.5,352.5,35.3,347.5,31,343.5,28.2,338.5,25.3,330.5,22.3,324.5,21,316.5,20.5],[480.5,31.3,473.5,32.1,468.5,33.2,466.8,34.5,465.3,36.5,464.2,40.5,463.9,44.5,464,156.5,465.5,158.1,467.5,158.5,483.5,157.8,501.5,155.9,512.5,153.8,519.5,152,527.5,149,533.5,146,541.5,140.8,545.3,137.5,550,132.5,552.9,128.5,556.7,121.5,558.7,116.5,559.8,112.5,560.8,108.5,561.8,100.5,561.8,85.5,560.8,77.5,559.9,73.5,557.8,66.5,557.2,65.5,556.5,63.5,555,60.5,551.9,55.5,548.6,51.5,545.5,48.4,541.5,45,537.5,42.3,536.5,41.9,535.5,41.1,527.5,37.3,521.5,35.1,515.5,33.4,510.5,32.2,502.5,31.2,487.5,30.9],[691.5,31.3,687.5,32.2,685.5,33.4,684.4,34.5,683.1,37.5,682.3,45.5,682.3,290.5,683.3,298.5,685,302.5,686.5,303.9,689.5,304.8,695.5,305.7,706.5,305.7,716.5,304.9,723.5,303.9,736.5,300.8,747.5,296.8,753.5,293.8,761.5,288.8,766.5,284.9,770.5,281.1,776,275.5,782.7,266.5,786.9,259.5,791.7,249.5,795.7,238.5,798.8,227.5,800.8,217.5,802.8,204.5,803.8,193.5,804.7,172.5,803.8,147.5,802.8,137.5,800.9,124.5,798.8,114.5,795.8,103.5,792.8,94.5,792.2,93.5,790.8,89.5,785.5,78.5,780.8,70.5,775.9,63.5,770.5,57.1,764.4,51.5,758.5,47.1,748.5,41.3,741.5,38.3,731.5,35.2,722.5,33.2,715.5,32.2,703.5,31.2],[1117.5,86.9,1116.9,87.5,1115.3,92.5,1114.7,95.5,1106.3,124.5,1105.7,127.5,1105.2,128.5,1104.8,130.5,1095.3,163.5,1094.7,166.5,1094.2,167.5,1093.8,169.5,1086.3,195.5,1085.5,199.5,1086.5,201.5,1088.5,202.2,1119.5,202.3,1147.5,202.3,1149.5,201.7,1150.8,199.5,1141.8,167.5,1140.2,162.5,1139.8,160.5,1138.2,155.5,1137.8,153.5,1136.2,148.5,1135.8,146.5,1134.2,141.5,1133.8,139.5,1133,137.5,1120.8,94.5,1119.2,89.5,1118.8,87.5]];
+const LOGO_REG = [[1422.2,2.5,1423.5,2.2,1427.5,1.9,1433.5,2.2,1435.5,2.8,1437.5,3.1,1440.5,4.1,1444.5,6.1,1447.5,8,1450.5,10.5,1452.5,12.5,1455,15.5,1456.9,18.5,1457.9,20.5,1458.2,21.5,1458.8,22.5,1459.8,25.5,1460.7,29.5,1461,33.5,1460.8,38.5,1459.7,43.5,1458.7,46.5,1456.7,50.5,1454,54.5,1449.5,59,1445.5,61.9,1441.5,64,1440.5,64.2,1439.5,64.8,1436.5,65.7,1434.5,66,1430.5,66.6,1427.5,66.7,1420.5,65.7,1417.5,64.8,1414.5,63.5,1411.5,61.9,1410.5,61.1,1408.5,59.9,1403,54.5,1400.3,50.5,1399.2,48.5,1397.2,43.5,1396.9,41.5,1396.3,39.5,1396,35.5,1396.2,29.5,1397.4,24.5,1397.9,23.5,1398.1,22.5,1400.1,18.5,1401.3,16.5,1403.5,13.5,1405.3,11.5,1407.5,9.5,1410.5,7.2,1416.5,4,1417.5,3.8,1419.5,3],[1421.5,8.3,1416.5,10.2,1414.5,11.2,1411.5,13.4,1408.1,16.5,1405.2,20.5,1403.2,24.5,1402.2,27.5,1401.3,32.5,1401.2,34.5,1401.4,37.5,1402.2,41.5,1404,46.5,1407.2,51.5,1410.5,55,1414.5,57.9,1418.5,59.8,1421.5,60.8,1425.5,61.5,1429.5,61.7,1434.5,61,1435.5,60.8,1437.5,60,1438.5,59.8,1439.5,59.2,1440.5,58.9,1441.5,58.2,1442.5,57.8,1445.5,55.7,1449,52.5,1451.9,48.5,1453.9,44.5,1454.4,42.5,1454.8,41.5,1455.7,36.5,1455.7,32.5,1454.8,27.5,1454,25.5,1453.8,24.5,1453.2,23.5,1451.8,20.5,1450.5,18.6,1447.5,15.1,1442.5,11.3,1441.5,10.9,1440.5,10.2,1439.5,9.9,1438.5,9.3,1436.5,8.8,1435.5,8.3,1430.5,7.5,1427.5,7.5],[1414.7,16.5,1415.5,15.9,1427.5,15.9,1431.5,16.2,1433.5,16.9,1435.5,18.1,1437.8,20.5,1438.9,22.5,1439.3,24.5,1439.3,26.5,1439,28.5,1438.7,29.5,1437.7,31.5,1436.9,32.5,1435.5,33.6,1432.5,35.5,1437,42.5,1440,46.5,1441.5,48,1442.5,48.7,1444.5,49.2,1444.8,49.5,1444.8,50.5,1444.6,51.5,1443.5,52,1436.5,51.9,1435,50.5,1433,47.5,1430,42.5,1425.9,36.5,1425.5,36.1,1424.5,36.2,1424.2,36.5,1424.1,37.5,1424.1,46.5,1424.2,47.5,1424.9,48.5,1425.5,48.8,1427.5,49.2,1427.8,49.5,1427.9,50.5,1427.5,51,1426.5,51.3,1415.5,51.3,1414.5,51.2,1413.9,50.5,1413.8,49.5,1414.5,48.8,1415.5,48.6,1416.5,48.2,1417.2,47.5,1417.5,46.5,1417.5,20.5,1417.3,19.5,1416.5,18.8,1415.5,18.8,1414.3,17.5],[1424.5,19.3,1424.1,20.5,1424.1,31.5,1424.5,32,1427.5,31.8,1428.5,31.2,1429.5,30.8,1429.8,30.5,1431.8,27.5,1431.9,24.5,1431.7,23.5,1430.6,21.5,1429.5,20.3,1426.5,19.2]];
+const pairs = (poly) => poly.flatMap((v, i) => (i % 2 ? [] : [[v, poly[i + 1]]]));
+const drawing = (polys, x, y, unit, loose) => {
+  const at = (tolerance) => polys.map((p) => simplify(pairs(p), tolerance).flatMap(([a, b]) => [(a - x) / unit, (b - y) / unit]));
+  return { advance: 1, fine: at(0), coarse: at(loose) };
+};
+const WORD = drawing(LOGO_WORD, 696, 167.5, 465, 1);      // (0, 0) = le centre du mot
+const WORD_REG = drawing(LOGO_REG, 696, 167.5, 465, 1);
+const REG = drawing(LOGO_REG, 1396, 34.3, 65, 0.3);       // (0, 0) = son bord gauche, à mi-hauteur ; 1 = son diamètre
+
+// Une ligne : ses lettres placées avec les approches et le crénage de la police. em = corps du latin.
+// Un ® en fin de ligne pend à droite : il ne compte pas dans le centrage.
+function setLine(text, font, em, reg) {
+  const letters = [];
+  let x = 0, width = 0;
+  for (const run of text.match(/®|[^®]+/g)?.flatMap((r) => r.match(CJK_RUNS)) ?? []) {
+    if (run === "®") {
+      letters.push({ g: REG, s: reg.size, x: x + reg.gap, dy: -reg.rise });
+      x += reg.gap * 2 + reg.size;
+      continue;
+    }
+    const cjk = CJK.test(run), f = cjk ? CJK_FONT : font, s = cjk ? em * CJK_SCALE : em;
+    let before = "";
+    for (const char of run) {
+      before += char;
+      if (!ready.has(f)) continue;
+      const g = glyph(char, f);
+      if (g.fine.length) letters.push({ g, s, x: x + (measure(before, f) - g.advance) * s, dy: 0 });
+    }
+    x += measure(run, f) * s;
+    width = x;
+  }
+  return { letters, width };
+}
+const CJK_RUNS = new RegExp(`${CJK.source}+|(?:(?!${CJK.source})[^])+`, "gu");
+
+// ═══════════════════════════════════════════════════════════════════
+// Le gabarit, relevé sur les deux affiches (2160 × 2700) : un bloc de texte centré, le logo tout en bas.
+// Une affiche qui contient du chinois a ses propres proportions : tout y est un peu plus petit, le
+// chinois encore un peu plus que le latin. Repère de la page : largeur = 1, (0, 0) = le centre.
+// ═══════════════════════════════════════════════════════════════════
+const MAX_W = 0.92;          // largeur du bloc
+const LOGO_Y = 0.9628;       // milieu du logo
+const LOGO_SIZE = (175.5 / 2160) * (465 / 1392.2);
+const CJK_SCALE = 0.889;     // chinois / latin, sur la même affiche
+const TRACKING = -0.013;     // interlettrage relevé sur les deux affiches (em)
+const LATIN = { scale: 1,     lead: 1,     leadCjk: 1,     y: 0.39,   maxH: 0.7 };
+const MIXED = { scale: 0.864, lead: 1.174, leadCjk: 1.05,  y: 0.5026, maxH: 0.8 };
+const REG_SIZE = 48 / 2160, REG_GAP = 19 / 2160, REG_RISE = 146 / 2160; // ® : diamètre, écart, hauteur du centre
+const REF_SIZE = 0.194;      // corps du gabarit (réglage « Size » par défaut)
+
+let H = 1.25;                // hauteur de la page
+let pages = [];              // une affiche par langue
+const bilingual = () => pages.length > 1;
+
+function layout() {
+  const { w, h } = FORMATS[currentFormat];
+  H = h / w;
+  const second = controls.text2.value;
+  pages = [layoutPage(controls.text.value)];
+  if (on("bilingual") && second.trim() && (ready.has(CJK_FONT) || !CJK.test(second))) pages.push(layoutPage(second));
+}
+
+function layoutPage(source) {
+  const font = controls.font.value;
+  const empty = { letters: [], center: 0, tall: 0 };
+  if (!ready.has(font)) return empty;
+  const T = CJK.test(source) ? MIXED : LATIN;
+  let size = num("size"), rows, lines, pitches, em;
+
+  // les retours à la ligne tapés sont gardés ; une ligne trop longue se coupe entre deux mots (ou deux
+  // signes chinois), puis tout le texte rétrécit s'il dépasse encore
+  for (;;) {
+    em = size * T.scale;
+    const k = size / REF_SIZE, reg = { size: REG_SIZE * k, gap: REG_GAP * k, rise: REG_RISE * k };
+    const widthOf = (s) => lineWidth(s.trimEnd(), font, em);
+    rows = [];
+    for (const typed of source.trimEnd().split("\n")) {
+      let row = "";
+      for (const word of typed.match(WORDS) ?? []) {
+        if (row.trim() && widthOf(row + word) > MAX_W) { rows.push(row.trim()); row = word.trimStart(); } else row += word;
+      }
+      rows.push(row.trim());
+    }
+    // interligne : plus serré dès qu'une des deux lignes est toute en chinois
+    const latin = rows.map((r) => /[^\s®]/.test(r.replace(new RegExp(CJK.source, "gu"), "")));
+    pitches = rows.slice(1).map((_, i) => em * num("lineHeight") * (latin[i] && latin[i + 1] ? T.lead : T.leadCjk));
+    const tall = pitches.reduce((a, b) => a + b, em);
+    if ((Math.max(...rows.map(widthOf)) <= MAX_W && tall <= T.maxH * H) || size < 0.01) {
+      lines = rows.map((r) => setLine(r, font, em, reg));
+      break;
+    }
+    size *= 0.98;
+  }
+
+  const capH = -Math.min(...glyph("N", font).fine[0].filter((_, i) => i % 2)) * em;
+  const letters = [];
+  let base = 0;
+  lines.forEach((line, row) => {
+    if (row) base += pitches[row - 1];
+    for (const l of line.letters) {
+      const x = l.x - line.width / 2;
+      letters.push({ ...l, x, y: base + l.dy });
+    }
+  });
+  if (!letters.length) return empty;
+  // hauteur : le bloc latin va du haut des capitales à la dernière ligne de base, le bloc chinois d'un bord d'encre à l'autre
+  let top = -capH, bottom = base;
+  if (T === MIXED) {
+    const ink = letters.flatMap((l) => l.g.coarse.flatMap((p) => p.filter((_, i) => i % 2).map((v) => l.y + v * l.s)));
+    top = Math.min(...ink);
+    bottom = Math.max(...ink);
+  }
+  const shift = ((on("logo") ? T.y : 0.5) - 0.5) * H - (top + bottom) / 2;
+  for (const l of letters) l.y += shift;
+  return { letters, center: shift + (top + bottom) / 2, tall: bottom - top };
+}
+const WORDS = new RegExp(`\\s*(?:${CJK.source}®?|(?:(?!${CJK.source})\\S)+)`, "gu");
+function lineWidth(text, font, em) {
+  return (text.replace(/®/g, "").match(CJK_RUNS) ?? []).reduce((w, r) => w + (CJK.test(r) ? measure(r, CJK_FONT) * em * CJK_SCALE : measure(r, font) * em), 0);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Dessin 3D : perspective, sans lumière. Chaque pixel est la couleur du texte ou celle du fond.
+// ═══════════════════════════════════════════════════════════════════
+const CAM = 1.5;      // distance caméra → page (en largeurs de page)
+const NEAR = 0.03;    // plus près que ça : derrière la caméra
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease = (p) => { p = clamp(p); return p < 0.5 ? 8 * p ** 4 : 1 - (-2 * p + 2) ** 4 / 2; };
+const easeSoft = (p) => (1 - Math.cos(Math.PI * clamp(p))) / 2;
+
+// Caméra : tourne la scène autour du centre de la page (degrés), puis recule de « back »
+function makeCamera(ctx, w, h, tilt, yaw, back = 0) {
+  const r = Math.PI / 180;
+  return { ctx, w, h, back, k: w * num("zoom"), ct: Math.cos(tilt * r), st: Math.sin(tilt * r), cy: Math.cos(yaw * r), sy: Math.sin(yaw * r) };
+}
+// Point de la scène → [x, y, distance à la caméra] ; « bend » courbe d'abord la page (Drum, Blocks)
+function toCamera(c, x, y, z) {
+  if (c.bend) [x, y, z] = c.bend(x, y);
+  const x1 = x * c.cy + z * c.sy, z1 = z * c.cy - x * c.sy;
+  return [x1, y * c.ct - z1 * c.st, CAM + c.back + y * c.st + z1 * c.ct];
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Carte graphique (Grid, Blocks) : des centaines d'affiches par image, trop pour le processeur.
+// Les points des lettres sont envoyés une seule fois ; ensuite chaque affiche plane ne coûte que sa
+// position. Les lettres restent des vecteurs : elles sont remplies par le pochoir (stencil), sans texture.
+// Sans WebGL2, gpu = null et tout passe par le canvas 2D, plus lent mais identique.
+// ═══════════════════════════════════════════════════════════════════
+const gpu = (() => {
+  const canvas = document.createElement("canvas");
+  const gl = canvas.getContext("webgl2", { alpha: false, depth: false, stencil: true, antialias: true });
+  if (!gl) return null;
+  const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const prog = gl.createProgram();
+  // aPos : point de l'affiche ; aLogo : 1 pour le logo, qui a son propre décalage vertical
+  gl.attachShader(prog, shader(gl.VERTEX_SHADER, `#version 300 es
+    layout(location = 0) in vec2 aPos;
+    layout(location = 1) in float aLogo;
+    uniform vec3 uO, uX, uY;
+    uniform vec2 uLens, uSize, uShift;
+    void main() {
+      vec2 p = aPos * uSize + vec2(0.0, mix(uShift.x, uShift.y, aLogo));
+      vec3 q = uO + p.x * uX + p.y * uY;
+      gl_Position = vec4(q.xy * uLens, q.z - ${(2 * NEAR).toFixed(4)}, q.z);
+    }`));
+  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, `#version 300 es
+    precision mediump float;
+    uniform vec3 uColor;
+    out vec4 color;
+    void main() { color = vec4(uColor, 1.0); }`));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(prog)); return null; }
+  const u = Object.fromEntries(["uO", "uX", "uY", "uLens", "uSize", "uShift", "uColor"].map((n) => [n, gl.getUniformLocation(prog, n)]));
+
+  function mesh(data) {
+    const vao = gl.createVertexArray(), buffer = gl.createBuffer();
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 12, 0);
+    gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 12, 8);
+    return { vao, buffer, count: data.length / 3 };
+  }
+  const quad = mesh([-0.5, -0.5, 0, 0.5, -0.5, 0, -0.5, 0.5, 0, 0.5, 0.5, 0]);
+
+  // Toutes les lettres d'une affiche, en éventails de triangles ; gardées tant que l'affiche ne change pas
+  const meshes = new Map();
+  function pageMesh(page, detail) {
+    if (!meshes.has(page)) {
+      for (const [old, m] of meshes) {
+        if (pages.includes(old)) continue;
+        for (const { vao, buffer } of Object.values(m)) { gl.deleteVertexArray(vao); gl.deleteBuffer(buffer); }
+        meshes.delete(old);
+      }
+      meshes.set(page, {});
+    }
+    const cache = meshes.get(page);
+    if (!cache[detail]) {
+      const data = [];
+      const add = (g, s, x, y, logo) => {
+        for (const p of g[detail]) {
+          for (let i = 2; i + 3 < p.length; i += 2) {
+            for (const k of [0, i, i + 2]) data.push(x + p[k] * s, y + p[k + 1] * s, logo);
+          }
+        }
+      };
+      for (const l of page.letters) add(l.g, l.s, l.x, l.y, 0);
+      if (on("logo")) for (const g of [WORD, WORD_REG]) add(g, LOGO_SIZE, 0, (LOGO_Y - 0.5) * H, 1);
+      cache[detail] = mesh(data);
+    }
+    return cache[detail];
+  }
+
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  let bg, ink;
+  return {
+    get ok() { return !gl.isContextLost(); },
+    begin(w, h, bgHex, inkHex) {
+      bg = rgb(bgHex);
+      ink = rgb(inkHex);
+      const k = w <= 1300 ? 2 : 1; // dessiné deux fois plus grand puis réduit : contours plus fins
+      if (canvas.width !== w * k || canvas.height !== h * k) { canvas.width = w * k; canvas.height = h * k; }
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(...bg, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+      gl.useProgram(prog);
+      gl.enable(gl.STENCIL_TEST);
+    },
+    // Une affiche plane, haute de V. solid : avec un fond plein qui cache ce qui est derrière
+    face(c, page, V, textShift, logoShift, solid) {
+      const O = toCamera(c, 0, 0, 0), X = toCamera(c, 1, 0, 0), Y = toCamera(c, 0, 1, 0);
+      gl.uniform3f(u.uO, ...O);
+      gl.uniform3f(u.uX, X[0] - O[0], X[1] - O[1], X[2] - O[2]);
+      gl.uniform3f(u.uY, Y[0] - O[0], Y[1] - O[1], Y[2] - O[2]);
+      gl.uniform2f(u.uLens, (2 * CAM * c.k) / c.w, (-2 * CAM * c.k) / c.h);
+      const cover = (color, grow) => {
+        gl.uniform3f(u.uColor, ...color);
+        gl.uniform2f(u.uSize, grow, V * grow);
+        gl.uniform2f(u.uShift, 0, 0);
+        gl.bindVertexArray(quad.vao);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      };
+      if (solid) {
+        gl.stencilFunc(gl.ALWAYS, 0, 255);
+        gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+        cover(bg, 1);
+      }
+      // 1. les lettres dans le pochoir (l'intérieur compte +1, les contreformes -1)…
+      const m = pageMesh(page, (REF_SIZE * CAM * c.k) / Math.max(O[2], NEAR) < 60 ? "coarse" : "fine");
+      gl.colorMask(false, false, false, false);
+      gl.stencilFunc(gl.ALWAYS, 0, 255);
+      gl.stencilOpSeparate(gl.FRONT, gl.KEEP, gl.KEEP, gl.INCR_WRAP);
+      gl.stencilOpSeparate(gl.BACK, gl.KEEP, gl.KEEP, gl.DECR_WRAP);
+      gl.uniform2f(u.uSize, 1, 1);
+      gl.uniform2f(u.uShift, textShift, logoShift);
+      gl.bindVertexArray(m.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, m.count);
+      // 2. … puis l'encre là où il est rempli, en le vidant pour la suivante
+      gl.colorMask(true, true, true, true);
+      gl.stencilFunc(gl.NOTEQUAL, 0, 255);
+      gl.stencilOp(gl.ZERO, gl.ZERO, gl.ZERO);
+      cover(ink, 1.1);
+    },
+    end(ctx, w, h) {
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(canvas, 0, 0, w, h);
+    },
+  };
+})();
+
+// Ajoute un polygone à plat (x, y) à la profondeur z, coupé net au plan de la caméra
+function addPoly(c, pts, s, ox, oy, z) {
+  const { ctx } = c;
+  let first = true, prev = toCamera(c, ox + pts[pts.length - 2] * s, oy + pts[pts.length - 1] * s, z);
+  const put = (x, y, d) => {
+    const k = (CAM / d) * c.k, X = c.w / 2 + x * k, Y = c.h / 2 + y * k;
+    if (first) { ctx.moveTo(X, Y); first = false; } else ctx.lineTo(X, Y);
+  };
+  for (let i = 0; i < pts.length; i += 2) {
+    const p = toCamera(c, ox + pts[i] * s, oy + pts[i + 1] * s, z);
+    if (p[2] > NEAR !== prev[2] > NEAR) {
+      const t = (NEAR - prev[2]) / (p[2] - prev[2]);
+      put(prev[0] + (p[0] - prev[0]) * t, prev[1] + (p[1] - prev[1]) * t, NEAR);
+    }
+    if (p[2] > NEAR) put(...p);
+    prev = p;
+  }
+  if (!first) ctx.closePath();
+}
+function drawGlyph(c, g, s, x, y, z) {
+  const d = toCamera(c, x, y, z)[2];
+  const px = (s * CAM * c.k) / Math.max(d, NEAR); // corps de la lettre à l'écran
+  if (px < 1.5 && d > NEAR) return;
+  c.ctx.beginPath();
+  for (const poly of px < 60 && d > NEAR ? g.coarse : g.fine) addPoly(c, poly, s, x, y, z);
+  c.ctx.fill("evenodd");
+}
+function drawLogo(c, ox = 0, oy = 0) {
+  if (!on("logo")) return;
+  for (const g of [WORD, WORD_REG]) drawGlyph(c, g, LOGO_SIZE, ox, oy + (LOGO_Y - 0.5) * H, 0);
+}
+
+// Un mouvement, puis une pause sur l'affiche à plat (moitié avant, moitié après)
+const withPause = (p) => { const hold = num("pause") / 2; return clamp((p - hold) / (1 - 2 * hold)); };
+// Décalage : la colonne (ou la rangée) u (0 → 1) part après les autres, toutes finissent dans le temps p
+const staggered = (p, u, amount) => clamp(p * (1 + amount) - u * amount);
+
+// Deux langues : un premier mouvement mène à la seconde affiche, un deuxième ramène à la première
+function turnOf(p) {
+  if (!bilingual()) return { m: withPause(p), side: 0 };
+  const side = p < 0.5 ? 0 : 1;
+  return { m: withPause(p * 2 - side), side };
+}
+// L'affiche d'une case de la grille : une sur deux dans l'autre langue, en damier
+const tilePage = (i, j, side) => (bilingual() ? pages[(i + j + side) & 1] : pages[0]);
+
+const EFFECTS = {
+  // Grid : la caméra recule, l'affiche se répète à l'infini, les colonnes glissent, puis retour
+  grid: {
+    preset: { depth: 0.5, delay: 0.4, sway: 30, pause: 0.1 },
+    draw(ctx, w, h, p, ink, bg) {
+      const { m, side } = turnOf(p);
+      const back = ease(m / 0.45) - ease((m - 0.55) / 0.45);
+      const z = num("depth") * 6 * CAM * back;
+      const c = makeCamera(ctx, w, h, num("tilt") - num("sway") * back, num("yaw") + num("sway") * 0.6 * back, z);
+      ctx.fillStyle = ink;
+      gpu?.begin(w, h, bg, ink);
+      const R = gridRadius(z, back);
+      for (let i = -R; i <= R; i++) {
+        // glisser d'une case change la langue au centre : on revient sur l'autre affiche
+        const slide = ease(staggered(clamp((m - 0.12) / 0.76), Math.min(1, Math.abs(i) / 6), num("delay"))) * (i % 2 ? 1 : -1) * H;
+        for (let j = -R - 1; j <= R + 1; j++) drawTile(c, tilePage(i, j, side), i, j * H + slide);
+      }
+      if (gpu?.ok) gpu.end(ctx, w, h);
+    },
+  },
+
+  // Drum : la grille s'enroule en tambour, les rangées tournent en sens opposés
+  drum: {
+    preset: { depth: 0.35, delay: 0.4, sway: 25, pause: 0.1 },
+    draw(ctx, w, h, p, ink) {
+      const { m, side } = turnOf(p);
+      const back = ease(m / 0.4) - ease((m - 0.6) / 0.4);
+      const N = 8, radius = N / (2 * Math.PI); // 8 affiches font le tour
+      const steps = bilingual() ? 3 : 4;       // nombre impair : on s'arrête sur l'autre langue
+      const z = num("depth") * 6 * CAM * back;
+      // la caméra tourne autour de l'axe du tambour, pas de sa face avant
+      const axis = radius * back;
+      const c = makeCamera(ctx, w, h, num("tilt") - num("sway") * back, num("yaw") + num("sway") * 0.4 * back, z + axis);
+      const curve = back / radius;
+      if (curve > 1e-4) c.bend = (x, y) => [Math.sin(x * curve) / curve, y, (1 - Math.cos(x * curve)) / curve - axis];
+      ctx.fillStyle = ink;
+      const R = gridRadius(z, back);
+      for (let j = -R; j <= R; j++) {
+        const turn = easeSoft(staggered(clamp((m - 0.15) / 0.7), Math.min(1, Math.abs(j) / 4), num("delay"))) * (j % 2 ? 1 : -1) * steps;
+        for (let i = 0; i < N; i++) drawBentTile(c, tilePage(i, j, side), i + turn, j * H, N);
+      }
+    },
+  },
+
+  // Blocks : chaque affiche de la grille devient la face d'un bloc qui monte et descend ; les côtés
+  // portent aussi le texte (dans l'autre langue), que le bloc révèle en montant
+  blocks: {
+    preset: { depth: 0.5, delay: 0.3, sway: 39, pause: 0.1 },
+    draw(ctx, w, h, p, ink, bg) {
+      const { m, side } = turnOf(p);
+      const back = ease(m / 0.45) - ease((m - 0.55) / 0.45);
+      const z = 2.4 * CAM * back;
+      const c = makeCamera(ctx, w, h, num("tilt") - num("sway") * back, num("yaw") + num("sway") * 1.1 * back, z);
+      // en reculant, les cellules se resserrent sur le texte : des blocs presque cubiques, peu de vide
+      const V = H + (Math.min(H, Math.max(1.12, ...pages.map((q) => q.tall + 0.14))) - H) * back;
+      // la caméra vue depuis la grille : ce qui en est loin se dessine d'abord, le proche passe devant
+      const K = CAM + z, eyeX = K * c.ct * c.sy, eyeY = -K * c.st, eyeZ = K * c.ct * c.cy;
+      const far = (a, b) => b[0] - a[0];
+      gpu?.begin(w, h, bg, ink);
+      const R = gridRadius(z, back), range = Array.from({ length: 2 * R + 3 }, (_, n) => n - R - 1);
+      for (const [, i] of range.map((n) => [Math.abs(n - eyeX), n]).sort(far)) {
+        const slide = ease(staggered(clamp((m - 0.12) / 0.76), Math.min(1, Math.abs(i) / 6), num("delay"))) * (i % 2 ? 1 : -1) * V;
+        for (const [, j] of range.map((n) => [Math.abs(n * V + slide - eyeY), n]).sort(far)) {
+          // un bloc sur deux monte pendant que l'autre descend, chacun avec un léger décalage
+          const beat = Math.abs(Math.sin(i * 12.9898 + j * 78.233) * 43758.5453) % 1;
+          const phase = ((i + j) & 1) / 2 + m + (beat - 0.5) * 0.3;
+          const top = Math.min(eyeZ * 0.8, num("depth") * 2.4 * back * (0.5 - 0.5 * Math.cos(2 * Math.PI * phase)));
+          // la langue change à chaque rangée, la hauteur en damier : les blocs hauts alternent
+          // donc entre les deux langues (même damier pour les deux = une seule langue visible)
+          const x0 = i, y0 = j * V + slide, front = tilePage(0, j, side), edge = tilePage(1, j, side);
+          const face = (page, bend) => { c.bend = bend; drawFace(c, page, V, back, ink, bg); };
+          if (top > 0.01) {
+            // seuls les côtés tournés vers la caméra. Le texte y garde ses proportions, jamais étiré : il part
+            // de l'arête et descend ; ce qui passe sous le sol est caché par les blocs suivants.
+            // Un bloc plus haut qu'une affiche en porte plusieurs, du bas vers le haut.
+            const sides = (length, bend) => {
+              for (let n = Math.ceil(top / length) - 1; n >= 0; n--) face(n % 2 ? front : edge, bend(n * length - top));
+            };
+            if (eyeX > x0 + 0.5) sides(1, (z0) => (x, y) => [x0 + 0.5, y0 + y, z0 + 0.5 + x]);
+            if (eyeX < x0 - 0.5) sides(1, (z0) => (x, y) => [x0 - 0.5, y0 + y, z0 + 0.5 - x]);
+            if (eyeY > y0 + V / 2) sides(V, (z0) => (x, y) => [x0 + x, y0 + V / 2, z0 + V / 2 + y]);
+            if (eyeY < y0 - V / 2) sides(V, (z0) => (x, y) => [x0 + x, y0 - V / 2, z0 + V / 2 - y]);
+          }
+          face(front, (x, y) => [x0 + x, y0 + y, -top]);
+        }
+      }
+      if (gpu?.ok) gpu.end(ctx, w, h);
+    },
+  },
+};
+
+// Une face de bloc, haute de V : un fond plein qui cache ce qui est derrière, puis l'affiche,
+// recentrée dans la face à mesure que la cellule se resserre (tight : 0 → 1)
+function drawFace(c, page, V, tight, ink, bg) {
+  if (offscreen(c, 0, 0, V)) return;
+  const dy = (-0.03 - page.center) * tight;
+  if (gpu?.ok) { gpu.face(c, page, V, dy, (V - H) / 2, true); return; }
+  const { ctx } = c;
+  ctx.fillStyle = ctx.strokeStyle = bg;
+  ctx.lineWidth = 1; // déborde d'un demi-pixel : pas de liseré entre deux faces
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  addPoly(c, [-0.5, -V / 2, 0.5, -V / 2, 0.5, V / 2, -0.5, V / 2], 1, 0, 0, 0);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = ink;
+  for (const l of page.letters) drawGlyph(c, l.g, l.s, l.x, l.y + dy, 0);
+  drawLogo(c, 0, (V - H) / 2); // le logo reste au bas de la face
+}
+
+// Nombre d'affiches à dessiner autour du centre : plus la grille est loin et inclinée, plus on en voit
+function gridRadius(z, back) {
+  const lean = 1 + (Math.abs(num("tilt")) + Math.abs(num("yaw")) + Math.abs(num("sway")) * back) / 50;
+  return Math.min(11, Math.ceil(((1 + z / CAM) / Math.min(1, num("zoom"))) * 0.9 * lean));
+}
+
+// Une lettre sur une surface courbe, sautée si elle est vue de dos ou hors du cadre
+function drawFacing(c, g, s, x, y) {
+  const a = toCamera(c, x, y, 0), b = toCamera(c, x + s * 0.5, y, 0), d = toCamera(c, x, y - s * 0.5, 0);
+  if (Math.min(a[2], b[2], d[2]) > NEAR) {
+    const [ax, ay, bx, by, dx, dy] = [a, b, d].flatMap((q) => [(q[0] / q[2]) * CAM * c.k, (q[1] / q[2]) * CAM * c.k]);
+    if ((bx - ax) * (dy - ay) - (by - ay) * (dx - ax) >= 0) return; // vue de dos
+    const far = ((s * CAM * c.k) / a[2]) * 2.5;
+    if (Math.abs(ax) > c.w / 2 + far || Math.abs(ay) > c.h / 2 + far) return;
+  }
+  drawGlyph(c, g, s, x, y, 0);
+}
+
+// Une affiche sur une surface courbe, lettre par lettre.
+// around : la rangée fait le tour en « around » affiches, une lettre qui sort d'un côté rentre de l'autre
+function drawBentTile(c, page, ox, oy, around = 0) {
+  const wrap = (x) => (around ? x - around * Math.round(x / around) : x);
+  for (const l of page.letters) drawFacing(c, l.g, l.s, wrap(l.x + ox), l.y + oy);
+  if (on("logo")) for (const g of [WORD, WORD_REG]) drawFacing(c, g, LOGO_SIZE, wrap(ox), oy + (LOGO_Y - 0.5) * H);
+}
+
+// Vrai si une affiche (haute de V) est entièrement d'un côté du cadre
+function offscreen(c, ox, oy, V) {
+  let l = 1, r = 1, t = 1, b = 1;
+  for (const [x, y] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) {
+    const [X, Y, d] = toCamera(c, ox + x, oy + y * V, 0);
+    if (d <= NEAR) { l = r = t = b = 0; break; }
+    const k = (CAM / d) * c.k;
+    if (X * k > -c.w / 2) l = 0;
+    if (X * k < c.w / 2) r = 0;
+    if (Y * k > -c.h / 2) t = 0;
+    if (Y * k < c.h / 2) b = 0;
+  }
+  return Boolean(l || r || t || b);
+}
+function drawTile(c, page, ox, oy) {
+  if (offscreen(c, ox, oy, H)) return;
+  if (gpu?.ok) {
+    c.bend = (x, y) => [x + ox, y + oy, 0];
+    gpu.face(c, page, H, 0, 0, false);
+    c.bend = null;
+    return;
+  }
+  for (const g of page.letters) drawGlyph(c, g.g, g.s, g.x + ox, g.y + oy, 0);
+  drawLogo(c, ox, oy);
+}
+
+// Dessine l'affiche à la taille w × h, au temps t de la boucle (0 → 1)
+function render(ctx, w, h, t) {
+  const bg = controls.bgColor.value, ink = controls.inkColor.value;
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+  EFFECTS[controls.effect.value].draw(ctx, w, h, t % 1, ink, bg);
+}
+
+// Choisir un effet applique ses réglages de mouvement (texte, couleurs et vue ne bougent pas)
+function applyEffect() {
+  for (const [k, v] of Object.entries(EFFECTS[controls.effect.value].preset)) controls[k].value = v;
+  motionTime = 0;
+}
+
+// ── Mise en page de la frame ──
+function applyFormat(key) {
+  currentFormat = key;
+  const { w, h } = FORMATS[key];
+  formatButtons.forEach((btn) => btn.classList.toggle("active", btn.dataset.format === key));
+  $("formatInfo").textContent = `${w} × ${h} px`;
+  layout();
+  resizeScene();
+}
+function resizeScene() {
+  const { w, h } = FORMATS[currentFormat];
+  const k = Math.min((mainEl.clientWidth - SCENE_MARGIN * 2) / w, (mainEl.clientHeight - SCENE_MARGIN * 2) / h);
+  const dpr = window.devicePixelRatio || 1;
+  frameEl.style.width = w * k + "px";
+  frameEl.style.height = h * k + "px";
+  view.width = Math.max(1, Math.round(w * k * dpr));
+  view.height = Math.max(1, Math.round(h * k * dpr));
+}
+window.addEventListener("resize", resizeScene);
+
+// ═══════════════════════════════════════════════════════════════════
+// Horloge : une boucle de « Durée » secondes, commune aux deux modes.
+// Tout est fonction du temps t (pas d'accumulation) : l'aperçu et l'export MP4
+// donnent exactement la même animation, et la fin rejoint le début.
+// ═══════════════════════════════════════════════════════════════════
+const FPS = 30;
+let videoMode = false;
+let playing = true;
+let motionTime = 0; // position dans la boucle (s)
+let lastTime = performance.now();
+
+const loopDuration = () => num("duration");
+
+function loop(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
+  lastTime = now;
+  if (playing) motionTime = (motionTime + dt) % loopDuration();
+  render(viewCtx, view.width, view.height, motionTime / loopDuration());
+  updateTimeLabel();
+  requestAnimationFrame(loop);
+}
+
+// m:ss.cc
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = (seconds - m * 60).toFixed(2).padStart(5, "0");
+  return `${m}:${s}`;
+}
+function updateTimeLabel() {
+  $("motionTimeLabel").textContent = `${formatTime(motionTime)} / ${formatTime(loopDuration())}`;
+}
+
+// ── Souris : glisser pour tourner, molette pour zoomer ──
+let drag = null;
+const setSlider = (k, v) => {
+  const el = controls[k];
+  el.value = Math.min(Number(el.max), Math.max(Number(el.min), v));
+};
+view.addEventListener("pointerdown", (e) => {
+  view.setPointerCapture(e.pointerId);
+  view.classList.add("dragging");
+  drag = { x: e.clientX, y: e.clientY, tilt: num("tilt"), yaw: num("yaw") };
+});
+view.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  setSlider("yaw", Math.round(drag.yaw + (e.clientX - drag.x) * 0.4));
+  setSlider("tilt", Math.round(drag.tilt + (e.clientY - drag.y) * 0.4));
+});
+view.addEventListener("pointerup", () => { drag = null; view.classList.remove("dragging"); });
+view.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  setSlider("zoom", num("zoom") * Math.exp(-e.deltaY * 0.001));
+}, { passive: false });
+
+// ═══════════════════════════════════════════════════════════════════
+// Réglages
+// ═══════════════════════════════════════════════════════════════════
+["text", "bilingual", "text2", "font", "size", "lineHeight", "logo"].forEach((k) => controls[k].addEventListener("input", layout));
+controls.effect.addEventListener("input", applyEffect);
+// la durée change la boucle : on garde la même position relative
+let lastDuration = loopDuration();
+controls.duration.addEventListener("input", () => {
+  motionTime = (motionTime / lastDuration) * loopDuration();
+  lastDuration = loopDuration();
+});
+
+// Réinitialiser : tous les réglages, le format, le mode et le lecteur
+$("resetBtn").addEventListener("click", () => {
+  resetControls();
+  lastDuration = loopDuration();
+  applyFormat("portrait");
+  setMode("image"); // remet aussi le lecteur au début, en lecture
+});
+
+$("swapColorsBtn").addEventListener("click", () => {
+  [controls.bgColor.value, controls.inkColor.value] = [controls.inkColor.value, controls.bgColor.value];
+});
+
+$("privacyBtn").addEventListener("click", () => $("privacyDialog").showModal());
+
+// ── Mode Image / Vidéo ──
+modeButtons.forEach((btn) => btn.addEventListener("click", () => setMode(btn.dataset.mode)));
+function setMode(mode) {
+  videoMode = mode === "video";
+  modeButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+  $("exportBtn").hidden = videoMode;
+  $("exportMp4Btn").hidden = !videoMode;
+  motionTime = 0;
+  setPlaying(true);
+}
+
+function setPlaying(p) {
+  playing = p;
+  transportButtons.forEach((b) => {
+    const a = b.dataset.action;
+    b.classList.toggle("active", (a === "play" && p) || (a === "pause" && !p));
+  });
+}
+const FRAME = 1 / FPS;
+transportButtons.forEach((btn) => btn.addEventListener("click", () => {
+  const d = loopDuration();
+  switch (btn.dataset.action) {
+    case "start": motionTime = 0; break;
+    case "prev": setPlaying(false); motionTime = (motionTime - FRAME + d) % d; break;
+    case "pause": setPlaying(false); break;
+    case "play": setPlaying(true); break;
+    case "next": setPlaying(false); motionTime = (motionTime + FRAME) % d; break;
+  }
+}));
+
+formatButtons.forEach((btn) => btn.addEventListener("click", () => applyFormat(btn.dataset.format)));
+
+// ═══════════════════════════════════════════════════════════════════
+// Exports : l'affiche est redessinée à la taille réelle du format
+// ═══════════════════════════════════════════════════════════════════
+const posterCtx = document.createElement("canvas").getContext("2d");
+function renderPoster(t) {
+  const { w, h } = FORMATS[currentFormat];
+  const c = posterCtx.canvas;
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  render(posterCtx, w, h, t);
+  return c;
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+$("exportBtn").addEventListener("click", () => {
+  const { w, h } = FORMATS[currentFormat];
+  renderPoster(motionTime / loopDuration()).toBlob((blob) => downloadBlob(blob, `typo-3d-${currentFormat}-${w}x${h}.png`), "image/png");
+});
+
+const exportMp4Btn = $("exportMp4Btn");
+exportMp4Btn.addEventListener("click", () => {
+  exportMP4().catch((err) => {
+    console.error(err);
+    alert("MP4 export failed: " + err.message);
+  }).finally(() => {
+    exportMp4Btn.disabled = false;
+    exportMp4Btn.textContent = "Export MP4";
+    setPlaying(true);
+  });
+});
+
+// Firefox donne une description avcC fautive (l'en-tête de NAL des SPS / PPS en double) :
+// VLC et Firefox lisent les SPS / PPS répétés dans les images clés et s'en accommodent,
+// After Effects lit la description et refuse le fichier. On la reconstruit donc depuis
+// les SPS / PPS de l'image clé (Chrome ne les répète pas : sa description, juste, est gardée).
+function fixAvcDescription(chunk, meta) {
+  if (!meta?.decoderConfig) return meta;
+  const data = new Uint8Array(chunk.byteLength);
+  chunk.copyTo(data);
+  const view = new DataView(data.buffer);
+  const sps = [], pps = [];
+  for (let p = 0; p + 4 <= data.length; ) {
+    const len = view.getUint32(p);
+    if (len === 0 || p + 4 + len > data.length) break;
+    const nal = data.subarray(p + 4, p + 4 + len);
+    if ((nal[0] & 31) === 7) sps.push(nal);
+    if ((nal[0] & 31) === 8) pps.push(nal);
+    p += 4 + len;
+  }
+  if (!sps.length || !pps.length) return meta;
+  const bytes = [1, sps[0][1], sps[0][2], sps[0][3], 0xff, 0xe0 | sps.length];
+  for (const nal of sps) bytes.push(nal.length >> 8, nal.length & 255, ...nal);
+  bytes.push(pps.length);
+  for (const nal of pps) bytes.push(nal.length >> 8, nal.length & 255, ...nal);
+  return { ...meta, decoderConfig: { ...meta.decoderConfig, description: new Uint8Array(bytes) } };
+}
+
+async function exportMP4() {
+  if (!("VideoEncoder" in window)) throw new Error("this browser can't encode video (use Chrome or Edge).");
+  exportMp4Btn.disabled = true;
+  exportMp4Btn.textContent = "Export… 0 %";
+  setPlaying(false);
+
+  const { Muxer, ArrayBufferTarget } = await import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/+esm");
+  const { w, h } = FORMATS[currentFormat];
+  // H.264 Baseline, niveau 5.1 (jusqu'au A4 1240×1754), sans images B : Firefox les rend dans le désordre et le MP4 serait refusé
+  const config = { codec: "avc1.42e033", width: w, height: h, bitrate: 12_000_000, framerate: FPS, avc: { format: "avc" } };
+  const { supported } = await VideoEncoder.isConfigSupported(config);
+  if (!supported) throw new Error(`H.264 encoding at ${w}×${h} isn't supported by this browser.`);
+
+  const muxer = new Muxer({
+    target: new ArrayBufferTarget(),
+    video: { codec: "avc", width: w, height: h, frameRate: FPS },
+    fastStart: "in-memory",
+  });
+  let encodeError = null;
+  const encoder = new VideoEncoder({
+    output: (chunk, meta) => muxer.addVideoChunk(chunk, fixAvcDescription(chunk, meta)),
+    error: (e) => { encodeError = e; },
+  });
+  encoder.configure(config);
+
+  // chaque image est calculée à son temps exact : la dernière rejoint la première
+  const total = loopDuration() * FPS;
+  const frameDuration = 1e6 / FPS;
+  for (let i = 0; i < total; i++) {
+    if (encodeError) throw encodeError;
+    const canvas = renderPoster(i / total);
+    const frame = new VideoFrame(canvas, { timestamp: i * frameDuration, duration: frameDuration });
+    encoder.encode(frame, { keyFrame: i % FPS === 0 });
+    frame.close();
+    motionTime = i / FPS;
+    while (encoder.encodeQueueSize > 4) await new Promise((r) => setTimeout(r, 0));
+    exportMp4Btn.textContent = `Export… ${Math.round(((i + 1) / total) * 100)} %`;
+    if (i % 5 === 0) await new Promise((r) => setTimeout(r, 0));
+  }
+  await encoder.flush();
+  if (encodeError) throw encodeError;
+  encoder.close();
+  muxer.finalize();
+  downloadBlob(new Blob([muxer.target.buffer], { type: "video/mp4" }), `typo-3d-${currentFormat}-${w}x${h}-${loopDuration()}s.mp4`);
+  motionTime = 0;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Bouton carré noir : enregistre l'onglet entier (interface + affiche) en vidéo,
+// pendant la « Durée » choisie, l'animation repartant du début.
+// Le navigateur demande l'autorisation de partager l'onglet à chaque fois.
+// ═══════════════════════════════════════════════════════════════════
+let recording = false;
+
+// MP4 si le navigateur sait l'enregistrer (Chrome / Edge récents), sinon WebM
+function recorderType() {
+  const types = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
+  return types.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) ?? "";
+}
+
+async function recordWindow() {
+  if (recording) return;
+  if (!navigator.mediaDevices?.getDisplayMedia) throw new Error("this browser can't record the tab (use Chrome or Edge).");
+  recording = true;
+  let stream = null;
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia({
+      video: { frameRate: FPS, displaySurface: "browser" },
+      audio: false,
+      preferCurrentTab: true,       // propose directement cet onglet
+      selfBrowserSurface: "include",
+    });
+    // Chrome affiche sa barre « vous partagez cet onglet » et la page se réorganise :
+    // on attend 0,8 s qu'elle soit stable. La vidéo garde la taille affichée (pas de recadrage).
+    await new Promise((r) => setTimeout(r, 800));
+
+    // l'animation est figée sur sa toute première image en attendant que l'enregistrement démarre
+    motionTime = 0;
+    setPlaying(false);
+
+    // lecture du flux capturé : sert à savoir quand une nouvelle image filmée arrive
+    const src = document.createElement("video");
+    src.muted = true;
+    src.srcObject = stream;
+    await src.play();
+    const nextCapturedFrame = () => new Promise((r) => src.requestVideoFrameCallback(() => r()));
+    await nextCapturedFrame(); // l'image 0 est bien affichée et filmée
+
+    const type = recorderType();
+    const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12_000_000 });
+    const chunks = [];
+    recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    const started = new Promise((resolve) => (recorder.onstart = resolve));
+    const stopped = new Promise((resolve) => (recorder.onstop = resolve));
+    recorder.start();
+    await started;
+    await nextCapturedFrame(); // première image enregistrée = image 0 de la boucle
+
+    // la boucle repart de zéro exactement maintenant, et l'enregistrement dure « Durée »
+    motionTime = 0;
+    setPlaying(true);
+    await new Promise((r) => setTimeout(r, loopDuration() * 1000));
+    recorder.stop();
+    await stopped;
+
+    const ext = type.includes("mp4") ? "mp4" : "webm";
+    downloadBlob(new Blob(chunks, { type: type || "video/webm" }), `typo-3d-ecran-${loopDuration()}s.${ext}`);
+  } finally {
+    stream?.getTracks().forEach((t) => t.stop());
+    setPlaying(true);
+    recording = false;
+  }
+}
+
+$("extraBtn").addEventListener("click", () => {
+  recordWindow().catch((err) => {
+    recording = false;
+    // annuler la fenêtre de partage n'est pas une erreur
+    if (err.name !== "NotAllowedError") alert("Recording failed: " + err.message);
+  });
+});
+
+// ── Démarrage ──
+applyFormat(currentFormat);
+setMode("image");
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

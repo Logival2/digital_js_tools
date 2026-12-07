@@ -10,6 +10,8 @@ ZZ*/
 !/fonts/Helvetica Neue LT Std/HelveticaNeueLTStd-Roman.otf
 !/fonts/Helvetica Neue LT Std/HelveticaNeueLTStd-BlkEx.otf
 /fonts/_source_complete/
+# MingLiU complète : sous licence ; en ligne, seulement les signes de l'affiche (MingLiU-affiche.ttf)
+/fonts/MingLiU-Repaired.ttf
 
 # Projets After Effects et captures vidéo (lourds, personnels) : rangés hors du dépôt,
 # dans « DIGITAL TOOLS OCT 2026/ZZ - COM TOOLS/AFTER EFFECT » ; par sécurité, jamais en ligne
