@@ -70,8 +70,8 @@ on MingLiu.</textarea>
   <div class="section">
     <h2>Colours</h2>
     <div id="colorVersions">
-      <button type="button" data-bg="#ff0060" data-ink="#000000" title="Pink version. Click again for green">Pink</button>
-      <button type="button" data-bg="#0000ff" data-ink="#ffffff" title="Blue version. Click again for green">Blue</button>
+      <button type="button" data-bg="#ff0060" data-ink="#0000ff" title="Blue type on pink. Click again for green">Pink</button>
+      <button type="button" data-bg="#0000ff" data-ink="#ff0060" title="Pink type on blue. Click again for green">Blue</button>
     </div>
     <div class="swatches">
       <input id="bgColorInput" type="color" value="#00ff26" title="Background" aria-label="Background colour" />
@@ -932,7 +932,7 @@ $("swapColorsBtn").addEventListener("click", () => {
   [controls.bgColor.value, controls.inkColor.value] = [controls.inkColor.value, controls.bgColor.value];
 });
 
-// Versions rose et bleue : un clic l'applique, un second clic revient au vert
+// Deux tons, bleu sur rose et rose sur bleu : un clic l'applique, un second clic revient au vert
 document.querySelectorAll("#colorVersions button").forEach((btn) => btn.addEventListener("click", () => {
   const { bg, ink } = btn.dataset;
   const on = controls.bgColor.value === bg && controls.inkColor.value === ink;
