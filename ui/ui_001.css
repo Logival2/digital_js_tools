@@ -352,26 +352,18 @@ dialog button {
 }
 #transport svg { width: 11px; height: 11px; fill: currentColor; }
 
-/* Export : bouton principal vert + petit carré noir */
+/* Export : bouton principal vert */
 #exportRow {
   display: flex;
   gap: 4px;
 }
-#exportRow > button:not(#extraBtn) { flex: 1; }
+#exportRow > button { flex: 1; }
 #exportRow #exportBtn,
 #exportRow #exportMp4Btn {
   min-height: 64px;
   border-radius: 0 !important;
   text-align: center;
   background: var(--lime) !important;
-}
-#extraBtn {
-  flex: none;
-  width: 30px;
-  min-width: 30px;
-  padding: 0 !important;
-  border-radius: 0 !important;
-  background: #000 !important;
 }
 
 /* ── Champs ── */
