@@ -31,3 +31,13 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
 }
+
+/* Les deux versions de couleur : chaque bouton porte la sienne */
+#colorVersions {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+#panel #colorVersions button { flex: 1; }
+#panel #colorVersions [data-bg="#ff0060"] { background: #ff0060; color: #000; }
+#panel #colorVersions [data-bg="#0000ff"] { background: #00f; color: #fff; }
