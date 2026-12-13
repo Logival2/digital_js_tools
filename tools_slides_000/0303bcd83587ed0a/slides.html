@@ -26,10 +26,10 @@
   <!-- 1. Les slides exportées de Figma, en images, et les vidéos -->
   <div class="section">
     <h2>Slides</h2>
-    <button id="importBtn" type="button" class="cta">Import slides / videos</button>
-    <input id="fileInput" type="file" accept="image/*,video/*" multiple hidden />
+    <button id="importBtn" type="button" class="cta">Import slides / videos / PDF</button>
+    <input id="fileInput" type="file" accept="image/*,video/*,application/pdf,.pdf" multiple hidden />
     <button id="clearBtn" type="button" class="pill">Clear</button>
-    <p class="hint">Export your Figma slides as PNG, then drop them on the page, with videos (MP4, WebM) if you like. Sorted by file name: 01.png, 02.mp4… Then drag the cards to reorder them, or to the “Set aside” column to keep them out of the deck.</p>
+    <p class="hint">Export your Figma slides as PNG, or the whole deck as one PDF: each page becomes a JPEG slide. Drop them on the page, with videos (MP4, WebM) if you like. Sorted by file name: 01.png, 02.mp4… Then drag the cards to reorder them, or to the “Set aside” column to keep them out of the deck.</p>
   </div>
 
   <!-- 2. Les sites vivants glissés entre les slides -->
@@ -338,15 +338,76 @@ function dropZone(zone, name) {
 dropZone($("main"), "deck");
 dropZone($("bench"), "bench");
 
-// ── 1. Importer images et vidéos : triées par nom de fichier, ajoutées à la suite ──
-function addFiles(files, name = "deck") {
-  const media = [...files].filter((f) => /^(image|video)\//.test(f.type))
+// ── 1. Importer images, vidéos et PDF : triés par nom de fichier, ajoutés à la suite ──
+// un PDF devient une slide JPEG par page, dans l'ordre des pages, à la place du PDF dans le tri
+const isPdf = (f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+let importing = false;
+async function addFiles(files, name = "deck") {
+  const media = [...files].filter((f) => /^(image|video)\//.test(f.type) || isPdf(f))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-  if (!media.length) return;
+  if (!media.length || importing) return;
+  const items = [];
+  importing = true;
+  const btn = $("importBtn"), label = btn.textContent;
+  btn.disabled = true;
+  try {
+    for (const f of media) {
+      if (!isPdf(f)) { items.push({ type: f.type.startsWith("video/") ? "video" : "img", src: URL.createObjectURL(f), name: f.name, blob: f }); continue; }
+      for await (const page of pdfPages(f, (i, n) => { btn.textContent = `PDF: page ${i} / ${n}…`; })) {
+        items.push({ type: "img", src: URL.createObjectURL(page.blob), name: page.name, blob: page.blob });
+      }
+    }
+  } catch (err) {
+    console.error(err);
+    alert("Could not read this PDF: " + err.message);
+  } finally {
+    importing = false;
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+  if (!items.length) return;
   flip(() => {
-    listOf(name).push(...media.map((f) => mk({ type: f.type.startsWith("video/") ? "video" : "img", src: URL.createObjectURL(f), name: f.name, blob: f })));
+    listOf(name).push(...items.map(mk));
     refresh();
   });
+}
+// PDF.js (la lecture PDF de Firefox), chargé de jsDelivr au premier PDF seulement ;
+// son « worker » passe par une petite adresse locale (blob:), un navigateur refusant un worker d'un autre site
+const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
+let pdfjs = null;
+async function loadPdfjs() {
+  if (pdfjs) return pdfjs;
+  pdfjs = await import(PDFJS + "pdf.min.mjs");
+  const boot = URL.createObjectURL(new Blob([`import "${PDFJS}pdf.worker.min.mjs";`], { type: "text/javascript" }));
+  pdfjs.GlobalWorkerOptions.workerPort = new Worker(boot, { type: "module" });
+  return pdfjs;
+}
+// chaque page en JPEG : 2560 px sur le grand côté (net en plein écran, même sur un grand écran), fond blanc
+const PDF_LONG_SIDE = 2560, PDF_QUALITY = 0.9;
+async function* pdfPages(file, progress) {
+  const lib = await loadPdfjs();
+  const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const base = file.name.replace(/\.pdf$/i, ""), n = pdf.numPages;
+  try {
+    for (let i = 1; i <= n; i++) {
+      progress(i, n);
+      const page = await pdf.getPage(i);
+      const v1 = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({ scale: Math.min(6, PDF_LONG_SIDE / Math.max(v1.width, v1.height)) });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      page.cleanup();
+      const blob = await new Promise((ok, ko) => canvas.toBlob((b) => (b ? ok(b) : ko(new Error("JPEG export failed"))), "image/jpeg", PDF_QUALITY));
+      yield { blob, name: `${base}-${String(i).padStart(2, "0")}.jpg` };
+    }
+  } finally {
+    pdf.destroy();
+  }
 }
 $("importBtn").addEventListener("click", () => $("fileInput").click());
 $("fileInput").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
