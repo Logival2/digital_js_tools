@@ -56,6 +56,18 @@
     <h2>Present</h2>
     <button id="presentBtn" type="button" class="cta" disabled>Present</button>
     <button id="notesBtn" type="button" class="pill">Notes window</button>
+    <!-- La caméra, demandée une seule fois au clic sur Present (avant le plein écran), gardée ouverte jusqu'à la fin :
+         les sites vivants l'ont alors sans redemander. Et un geste pour passer les slides. -->
+    <label class="check" title="Ask for the camera once, when you click Present, before full screen: the live sites then use it without asking again"><input id="camCheck" type="checkbox" /><span>Camera for the live sites</span></label>
+    <label class="check" title="MediaPipe watches your hand through the camera"><input id="gestureCheck" type="checkbox" /><span>Hand gesture: V sign → next slide</span></label>
+    <div class="row" id="handRow" hidden>
+      <label for="handSelect">Hand</label>
+      <select id="handSelect" class="asPills">
+        <option value="left" selected>Left</option>
+        <option value="right">Right</option>
+      </select>
+    </div>
+    <p class="hint" id="camInfo"></p>
     <p class="hint">→ / Space / Page Down: next · ← / Page Up: previous · Esc: leave full screen, Esc again or ✕: quit.<br>When a live site asks for the webcam, the browser leaves full screen to ask you: the slides go on, click “Full screen” to go back.<br>On a live slide the site keeps the arrows: use Page Up / Page Down (or a clicker), or the ‹ › buttons.<br>Notes window: open it, put it on your laptop screen, then present on the projector. Write the notes in it, it follows the slides.</p>
   </div>
 
@@ -89,6 +101,7 @@
 <!-- Mode présentation : plein écran, une slide à la fois -->
 <div id="show" hidden>
   <div id="stage"></div>
+  <div id="gestureToast" hidden>✌ →</div>
   <div id="liveBar" hidden>
     <span class="liveTag">Live</span>
     <span id="liveUrl"></span>
@@ -99,6 +112,7 @@
     <button id="prevBtn" type="button" aria-label="Previous slide">‹</button>
     <span id="pageNum"></span>
     <button id="nextBtn" type="button" aria-label="Next slide">›</button>
+    <span id="handTag" hidden title="Hand gesture on: V sign → next slide">✌</span>
     <button id="fsBtn" type="button" class="wide" title="Back to full screen">Full screen</button>
     <button id="quitBtn" type="button" aria-label="Quit the presentation" title="Quit (Esc)">✕</button>
   </div>
@@ -506,13 +520,19 @@ $("copyBtn").addEventListener("click", async () => {
 // ═══════════════════════════════════════════════════════════════════
 const show = $("show"), stage = $("stage");
 
-function present(i = 0) {
+async function present(i = 0) {
   if (!deck.length) return;
+  // la caméra d'abord, encore en fenêtre : la demande d'autorisation ne casse pas le plein écran
+  if (wantCamera()) await startCamera();
   show.hidden = false;
-  show.requestFullscreen?.().catch(() => {});
+  // si la réponse à la demande a pris trop longtemps, le navigateur refuse le plein écran : « Full screen » y ramène
+  show.requestFullscreen?.().catch(() => show.classList.add("windowed"));
   go(i);
+  if ($("gestureCheck").checked && camStream) startGestures();
 }
 function quit() {
+  stopGestures();
+  stopCamera();
   stage.replaceChildren();   // la page vivante et la vidéo s'arrêtent (webcam comprise)
   show.hidden = true;
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -585,6 +605,125 @@ $("quitBtn").addEventListener("click", quit);
 // sur une slide image, un clic avance
 stage.addEventListener("click", (e) => { if (e.target.tagName === "IMG") go(cur + 1); });
 $("presentBtn").addEventListener("click", () => present(cur));
+
+// ═══════════════════════════════════════════════════════════════════
+// Caméra et geste de la main
+// Sur Chrome, l'autorisation donnée à cette page vaut pour les sites vivants des slides (iframe allow="camera") :
+// demandée une fois au début et gardée ouverte, elle ne se redemande plus, et le plein écran tient.
+// Le geste : MediaPipe Hand Landmarker (le même que Card ring), une dizaine d'images par seconde ;
+// un V tenu un instant avec la main choisie → slide suivante ; la main doit se relâcher avant le V suivant.
+// ═══════════════════════════════════════════════════════════════════
+const CAM_PREFS = "slides.camera";
+let camStream = null;
+const camInfo = (t) => { $("camInfo").textContent = t; };
+const wantCamera = () => $("camCheck").checked || $("gestureCheck").checked;
+async function startCamera() {
+  if (camStream) return camStream;
+  if (!navigator.mediaDevices?.getUserMedia) { camInfo("This browser gives no camera to web pages."); return null; }
+  camInfo("Allow the camera in the browser bar…");
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+    camInfo("Camera on until you quit the presentation.");
+  } catch (err) {
+    camInfo(err.name === "NotAllowedError" ? "Camera refused: allow it in the browser bar (camera icon), then Present again." : "No camera: " + err.message);
+    camStream = null;
+  }
+  return camStream;
+}
+function stopCamera() {
+  camStream?.getTracks().forEach((t) => t.stop());
+  camStream = null;
+  if (wantCamera()) camInfo("");
+}
+
+const MEDIAPIPE = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const HAND_MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+let landmarker = null, gestureOn = false, gestureTimer = 0, camVideo = null;
+let vFrames = 0, freeFrames = 0, armed = true;
+const V_HOLD = 3, V_RELEASE = 4;   // images de suite : V tenu ≈ 0,25 s pour déclencher, relâché ≈ 0,3 s pour réarmer
+async function loadLandmarker() {
+  if (landmarker) return landmarker;
+  const { HandLandmarker, FilesetResolver } = await import(MEDIAPIPE);
+  const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE + "/wasm");
+  landmarker = await HandLandmarker.createFromOptions(vision, {
+    baseOptions: { modelAssetPath: HAND_MODEL, delegate: "GPU" },
+    runningMode: "VIDEO", numHands: 2,
+  });
+  return landmarker;
+}
+// le V : index et majeur tendus et écartés, annulaire et auriculaire repliés (le pouce ne compte pas)
+function isV(lm, aspect) {
+  const P = (i) => [lm[i].x * aspect, lm[i].y];
+  const d = (a, b) => { const [ax, ay] = P(a), [bx, by] = P(b); return Math.hypot(ax - bx, ay - by); };
+  const out = (tip, pip) => d(tip, 0) > d(pip, 0) * 1.12;
+  const folded = (tip, pip) => d(tip, 0) < d(pip, 0) * 1.02;
+  if (!out(8, 6) || !out(12, 10) || !folded(16, 14) || !folded(20, 18)) return false;
+  const [a0, a1] = [P(5), P(8)], [b0, b1] = [P(9), P(12)];
+  const u = [a1[0] - a0[0], a1[1] - a0[1]], v = [b1[0] - b0[0], b1[1] - b0[1]];
+  const cos = (u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v));
+  return cos < Math.cos((14 * Math.PI) / 180);   // au moins 14° entre les deux doigts
+}
+// MediaPipe nomme les mains comme sur une image en miroir (selfie) ; la caméra brute ne l'est pas :
+// sa main « Right » est la main gauche de la personne
+const wantedLabel = () => ($("handSelect").value === "left" ? "Right" : "Left");
+async function startGestures() {
+  if (gestureOn || !camStream) return;
+  gestureOn = true;
+  $("handTag").hidden = false;
+  try {
+    camInfo("Loading the hand model…");
+    await loadLandmarker();
+    camVideo = Object.assign(document.createElement("video"), { muted: true, playsInline: true, srcObject: camStream });
+    await camVideo.play();
+    camInfo(`Camera on · ${$("handSelect").value} hand V sign → next slide.`);
+  } catch (err) {
+    console.error(err);
+    camInfo("Hand gesture unavailable: " + err.message);
+    stopGestures();
+    return;
+  }
+  vFrames = 0; freeFrames = 0; armed = true;
+  const tick = () => {
+    if (!gestureOn) return;
+    if (camVideo.readyState >= 2) {
+      const r = landmarker.detectForVideo(camVideo, performance.now());
+      const aspect = camVideo.videoWidth / camVideo.videoHeight || 4 / 3;
+      const v = r.landmarks.some((lm, i) => r.handedness[i]?.[0]?.categoryName === wantedLabel() && isV(lm, aspect));
+      if (v) { vFrames++; freeFrames = 0; } else { freeFrames++; vFrames = 0; }
+      if (armed && vFrames >= V_HOLD) { armed = false; gestureNext(); }
+      if (!armed && freeFrames >= V_RELEASE) armed = true;
+    }
+    gestureTimer = setTimeout(tick, 80);
+  };
+  tick();
+}
+function stopGestures() {
+  gestureOn = false;
+  clearTimeout(gestureTimer);
+  $("handTag").hidden = true;
+  if (camVideo) { camVideo.srcObject = null; camVideo = null; }
+}
+function gestureNext() {
+  if (show.hidden) return;
+  go(cur + 1);
+  const t = $("gestureToast");
+  t.hidden = false;
+  clearTimeout(t._h);
+  t._h = setTimeout(() => { t.hidden = true; }, 700);
+}
+// les choix sont gardés dans ce navigateur
+function saveCamPrefs() {
+  $("handRow").hidden = !$("gestureCheck").checked;
+  try { localStorage.setItem(CAM_PREFS, JSON.stringify({ cam: $("camCheck").checked, gesture: $("gestureCheck").checked, hand: $("handSelect").value })); } catch {}
+}
+try {
+  const c = JSON.parse(localStorage.getItem(CAM_PREFS) || "{}");
+  $("camCheck").checked = !!c.cam;
+  $("gestureCheck").checked = !!c.gesture;
+  if (c.hand) $("handSelect").value = c.hand;
+} catch {}
+$("handRow").hidden = !$("gestureCheck").checked;
+for (const id of ["camCheck", "gestureCheck", "handSelect"]) $(id).addEventListener("change", saveCamPrefs);
 // oublier le code sur cet ordinateur : retour à la page de code
 $("lockBtn").addEventListener("click", () => { try { localStorage.removeItem("slides.key"); } catch {} location.href = "../"; });
 
