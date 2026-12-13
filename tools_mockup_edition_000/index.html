@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mockup edition</title>
+<!-- Edition : une édition A4 ouverte, en 3D (WebGL2), dont quelques pages tournent en boucle.
+     Rendu « studio » : lumière en linéaire + tonemapping filmique, ombre douce (shadow map),
+     occlusion au contact, papier légèrement translucide, fond continu sans horizon.
+     Pages blanches pour l'instant. Reprend le panneau, les formats et l'export de Mockup. -->
+<link rel="stylesheet" href="../ui/ui_001.css" />
+<link rel="stylesheet" href="style.css" />
+<script defer src="../ui/ui_001.js"></script>
+</head>
+<body data-mobile="ok" data-layout="panels">
+
+<!-- Panneau latéral (paramètres) -->
+<aside id="panel">
+
+  <header id="panelHead">
+    <p class="eyebrow"><a class="badge backLink" href="../" title="Back to all tools">← Digital tools</a></p>
+    <h1 class="toolTitle">Mockup edition</h1>
+  </header>
+
+  <!-- Le livre : format A4, pages blanches -->
+  <div class="section">
+    <h2>Edition</h2>
+    <div class="row"><label for="sheetsSlider" title="How many pages turn in one loop">Pages</label><input id="sheetsSlider" type="range" min="1" max="8" step="1" value="3" /></div>
+    <div class="row"><label for="thickSlider" title="Thickness of the page blocks on each side">Thickness</label><input id="thickSlider" type="range" min="0.02" max="0.3" step="0.005" value="0.07" /></div>
+    <div class="row"><label for="gutterSlider" title="How much the pages sink into the spine">Gutter</label><input id="gutterSlider" type="range" min="0" max="0.08" step="0.001" value="0.035" /></div>
+    <div class="row"><label for="paperColor">Paper</label><input id="paperColor" type="color" value="#ffffff" /></div>
+    <div class="btnRow">
+      <button id="pagesBtn" class="primary" type="button">Load pages</button>
+      <button id="clearPagesBtn" type="button" hidden>Clear</button>
+    </div>
+    <input id="pagesInput" type="file" accept="image/*" multiple hidden />
+    <p class="hint" id="pagesInfo">Blank pages. Load images (or drop them on the scene): they are laid in file-name order, cropped to A4. 1 = left page, 2 = right page, then two more for each page that turns.</p>
+  </div>
+
+  <!-- Mouvement des pages -->
+  <div class="section">
+    <h2>Motion</h2>
+    <div class="row">
+      <label for="loopSelect" title="Forward: the pages keep turning. Back & forth: they come back in reverse order">Loop</label>
+      <select id="loopSelect" class="asPills">
+        <option value="forward" selected>Forward</option>
+        <option value="pingpong">Back &amp; forth</option>
+      </select>
+    </div>
+    <div class="row"><label for="turnSlider" title="Time for one page to turn, in seconds">Turn time</label><input id="turnSlider" type="range" min="0.6" max="5" step="0.05" value="2.2" /></div>
+    <div class="row"><label for="staggerSlider" title="Delay between two pages, as a share of the turn time">Stagger</label><input id="staggerSlider" type="range" min="0.1" max="1.5" step="0.01" value="0.38" /></div>
+    <div class="row"><label for="holdSlider" title="Still moment at the end of the loop, in seconds">Hold</label><input id="holdSlider" type="range" min="0" max="4" step="0.05" value="1.2" /></div>
+    <div class="row"><label for="flexSlider" title="How far the free edge trails behind the spine: the paper bends in an S">Flex</label><input id="flexSlider" type="range" min="0" max="1" step="0.01" value="0.42" /></div>
+    <div class="row"><label for="leadSlider" title="The bottom corner lifts before the top">Corner lead</label><input id="leadSlider" type="range" min="0" max="0.5" step="0.01" value="0.14" /></div>
+  </div>
+
+  <!-- Caméra -->
+  <div class="section">
+    <h2>Camera</h2>
+    <div class="row"><label for="pitchSlider" title="Angle above the table (or drag on the scene)">Tilt</label><input id="pitchSlider" type="range" min="8" max="89" step="0.5" value="42" /></div>
+    <div class="row"><label for="yawSlider" title="Turn around the book (or drag on the scene)">Rotation</label><input id="yawSlider" type="range" min="-180" max="180" step="0.5" value="-22" /></div>
+    <div class="row"><label for="distSlider" title="Distance to the book (or the mouse wheel)">Distance</label><input id="distSlider" type="range" min="5" max="30" step="0.1" value="13" /></div>
+    <div class="row"><label for="fovSlider" title="Field of view in degrees: low = flat, high = deep perspective">Lens</label><input id="fovSlider" type="range" min="8" max="60" step="0.5" value="24" /></div>
+    <div class="row"><label for="swaySlider" title="Slow orbit and dolly of the camera over the loop">Drift</label><input id="swaySlider" type="range" min="0" max="1" step="0.01" value="0.35" /></div>
+  </div>
+
+  <!-- Lumière et fond -->
+  <div class="section">
+    <h2>Light</h2>
+    <div class="row"><label for="lightSlider" title="Direction of the light around the book">Angle</label><input id="lightSlider" type="range" min="-180" max="180" step="1" value="-48" /></div>
+    <div class="row"><label for="lightHSlider" title="Height of the light: low = long shadows">Height</label><input id="lightHSlider" type="range" min="12" max="88" step="1" value="52" /></div>
+    <div class="row"><label for="softSlider" title="Softness of the shadow edges">Softness</label><input id="softSlider" type="range" min="0" max="1" step="0.01" value="0.55" /></div>
+    <div class="row"><label for="shadowSlider" title="Strength of the shadows">Shadow</label><input id="shadowSlider" type="range" min="0" max="1" step="0.01" value="0.42" /></div>
+    <div class="row"><label for="exposureSlider" title="Overall brightness of the book">Exposure</label><input id="exposureSlider" type="range" min="0.6" max="2.5" step="0.01" value="1.45" /></div>
+    <div class="row"><label for="bgColor">Background</label><input id="bgColor" type="color" value="#ecebe8" /></div>
+  </div>
+
+  <div class="section collapsed">
+    <h2>Display</h2>
+    <div class="btnRow">
+      <button id="fullscreenBtn" type="button">Full screen · F</button>
+      <button id="hidePanelBtn" type="button">Hide · H</button>
+    </div>
+  </div>
+
+  <footer id="panelFooter">
+    <button id="resetBtn" type="button">Reset</button>
+    <button id="privacyBtn" type="button">Privacy · GDPR</button>
+  </footer>
+</aside>
+
+<!-- Notice de confidentialité (RGPD) -->
+<dialog id="privacyDialog" aria-labelledby="privacyTitle">
+  <h2 id="privacyTitle">Privacy · GDPR</h2>
+
+  <h3>Data controller</h3>
+  <p>Valentin Maynadié — contact: <a href="mailto:valentinmaynadie@gmail.com">valentinmaynadie@gmail.com</a></p>
+
+  <h3>Exports</h3>
+  <p>The page images you load are read only in your browser and are never uploaded: they disappear when you close the page. Everything is drawn locally, and PNG files are made locally.</p>
+
+  <h3>Cookies and tracking</h3>
+  <p>This site uses no cookies, no analytics and no user accounts. Fonts are served with the page.</p>
+
+  <h3>Your rights</h3>
+  <p>This site keeps no personal data. For any question about your rights (access, rectification, erasure, objection), write to the address above. You can also contact the CNIL, the French data protection authority (cnil.fr).</p>
+
+  <form method="dialog">
+    <button type="submit">Close</button>
+  </form>
+</dialog>
+
+<!-- Zone principale : la scène 3D, au format choisi -->
+<div id="main">
+  <canvas id="scene" data-crop></canvas>
+</div>
+
+<!-- Panneau de droite : format, lecteur, export -->
+<aside id="rightPanel">
+  <div id="formatButtons">
+    <button type="button" data-format="din">A4</button>
+    <button type="button" data-format="square">1:1</button>
+    <button type="button" data-format="portrait">4:5</button>
+    <button type="button" data-format="story">9:16</button>
+  </div>
+  <p id="formatInfo"></p>
+
+  <div class="rpBlock">
+    <div id="transport">
+      <button type="button" data-action="restart" title="Restart" aria-label="Restart">
+        <svg viewBox="0 0 16 16"><rect x="3" y="3" width="2" height="10"/><polygon points="13,3 13,13 6,8"/></svg>
+      </button>
+      <button type="button" data-action="pause" title="Pause" aria-label="Pause">
+        <svg viewBox="0 0 16 16"><rect x="4" y="3" width="3" height="10"/><rect x="9" y="3" width="3" height="10"/></svg>
+      </button>
+      <button type="button" data-action="play" title="Play" aria-label="Play">
+        <svg viewBox="0 0 16 16"><polygon points="4,3 4,13 12,8"/></svg>
+      </button>
+    </div>
+    <p id="timeLabel">0.00 / 0.00 s</p>
+  </div>
+
+  <div id="exportRow">
+    <button id="exportBtn" type="button">Export PNG</button>
+  </div>
+</aside>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const num = (id) => Number($(id).value);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const DEG = Math.PI / 180;
+
+const mainEl = $("main");
+const scene = $("scene");
+const formatButtons = Array.from(document.querySelectorAll("#formatButtons button"));
+const transportButtons = Array.from(document.querySelectorAll("#transport button"));
+
+// Au rechargement, le navigateur restaure les anciens réglages : on repart des valeurs du HTML
+const settingFields = Array.from(document.querySelectorAll("#panel input:not([type=file]), #panel select"));
+function resetFields() {
+  for (const el of settingFields) {
+    if (el.tagName === "SELECT") el.value = (Array.from(el.options).find((o) => o.defaultSelected) ?? el.options[0]).value;
+    else el.value = el.defaultValue;
+    el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true })); // affichage (ui_001.js)
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Le livre, en unités de scène : 1 = 100 mm. A4 = 210 × 297 mm.
+// Le dos est sur l'axe Z, la page droite va de x = 0 à x = W, le bas de page vers la caméra (z > 0).
+// ═══════════════════════════════════════════════════════════════════
+const W = 2.10, H = 2.97;
+const SHEET_GAP = 0.0009;   // les feuilles à plat sont presque collées au bloc : rien ne saute quand la boucle repart
+const PAGE_NX = 64, PAGE_NZ = 20;
+const SHADOW_SIZE = 2048;
+
+// creux du dos : les pages plongent vers la reliure (même formule dans les shaders)
+const gutterAt = (x, g) => -g * Math.exp(-Math.abs(x) / (0.12 * W));
+
+// ── WebGL2 ──
+const gl = scene.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true, alpha: false });
+if (!gl) {
+  mainEl.innerHTML = '<p class="hint">This tool needs WebGL2: open it in a recent desktop browser.</p>';
+  throw new Error("WebGL2 unavailable");
+}
+
+// ── Morceaux de GLSL partagés ──
+const HEAD = /* glsl */`#version 300 es
+precision highp float;
+precision highp sampler2DShadow;
+uniform mat4 uViewProj;
+`;
+// fond continu (« cyclo » de studio) : la même couleur derrière et sous le livre, pas d'horizon
+const BG = /* glsl */`
+uniform vec3 uBg;
+uniform vec2 uRes;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+vec3 backdrop() {
+  vec2 p = gl_FragCoord.xy / uRes;
+  float d = length((p - vec2(0.5, 0.56)) * vec2(uRes.x / uRes.y, 1.0));
+  return uBg * mix(1.035, 0.9, smoothstep(0.1, 1.05, d));
+}
+vec3 grain(vec3 c) { return c + (hash(gl_FragCoord.xy) - 0.5) / 255.0 * 1.5; } // casse les bandes du dégradé
+`;
+// ombre portée : shadow map + PCF tourné au hasard à chaque pixel (bords doux, sans escalier)
+const SHADOW = /* glsl */`
+uniform sampler2DShadow uShadow;
+uniform mat4 uLightVP;
+uniform vec3 uLight;
+uniform float uSoft, uBias;
+const vec2 POISSON[16] = vec2[](
+  vec2(-0.94201, -0.39906), vec2(0.94558, -0.76890), vec2(-0.09418, -0.92938), vec2(0.34495, 0.29387),
+  vec2(-0.91588, 0.45771), vec2(-0.81544, -0.87912), vec2(-0.38277, 0.27676), vec2(0.97484, 0.75648),
+  vec2(0.44323, -0.97511), vec2(0.53742, -0.47373), vec2(-0.26496, -0.41893), vec2(0.79197, 0.19090),
+  vec2(-0.24188, 0.99706), vec2(-0.81409, 0.91437), vec2(0.19984, 0.78641), vec2(0.14383, -0.14100));
+float visibility(vec3 pos, vec3 n) {
+  vec3 nl = dot(n, uLight) >= 0.0 ? n : -n;        // décalage vers la face éclairée (papier à deux faces)
+  vec4 lp = uLightVP * vec4(pos + nl * 0.012, 1.0);
+  vec3 c = lp.xyz / lp.w * 0.5 + 0.5;
+  if (c.x < 0.0 || c.x > 1.0 || c.y < 0.0 || c.y > 1.0) return 1.0;
+  float a = hash(gl_FragCoord.xy) * 6.2831853;
+  mat2 R = mat2(cos(a), sin(a), -sin(a), cos(a));
+  float s = 0.0;
+  for (int i = 0; i < 16; i++) s += texture(uShadow, vec3(c.xy + R * POISSON[i] * uSoft, c.z - uBias));
+  return s / 16.0;
+}
+`;
+// lumière : clé + ciel (hémisphère), papier translucide, un léger reflet satiné ; en linéaire puis filmique
+const LIGHT = /* glsl */`
+uniform vec3 uEye;
+uniform float uExposure, uShadowAmt;
+vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+vec3 litPaper(vec3 alb, vec3 n, vec3 pos, float ao, float trans) {
+  vec3 V = normalize(uEye - pos);
+  float vis = mix(1.0, visibility(pos, n), uShadowAmt);
+  if (dot(n, V) < 0.0) n = -n;                     // on voit l'une ou l'autre face
+  float ndl = dot(n, uLight);
+  float diff = max(ndl, 0.0) * vis;
+  float back = max(-ndl, 0.0) * vis * trans;       // la lumière traverse la feuille
+  float hemi = 0.5 + 0.5 * n.y;
+  float amb = mix(0.34, 0.62, hemi) * mix(1.0, ao, uShadowAmt * 1.6);
+  vec3 h = normalize(uLight + V);
+  float spec = pow(max(dot(n, h), 0.0), 28.0) * 0.045 * vis;
+  vec3 c = alb * (amb + 0.78 * diff + 0.42 * back) + spec;
+  c = aces(c * uExposure);
+  return pow(c, vec3(1.0 / 2.2));
+}
+`;
+
+// Les feuilles qui tournent : chaque point du papier prend l'angle qu'avait le dos un peu plus tôt
+// (le bord libre traîne), et la position s'obtient en suivant le papier depuis le dos : il ne s'étire jamais.
+const PAGE_VS = HEAD + /* glsl */`
+uniform float uP, uFlex, uLead, uYR, uYL, uGutter, uW, uH;
+in vec2 aUV;
+out vec3 vPos;
+out vec3 vNormal;
+out float vFlat;
+out vec2 vUV;
+const float PI = 3.14159265;
+const int STEPS = 24;
+float ease(float x) { x = clamp(x, 0.0, 1.0); return x * x * x * (x * (x * 6.0 - 15.0) + 10.0); }
+float gutterAt(float x) { return -uGutter * exp(-abs(x) / (0.12 * uW)); }
+float rootQ(float v) { return uP * (1.0 + uFlex + uLead) - uLead * v; } // le coin du bas part en premier
+float angleAt(float q, float sig) { return PI * ease(q - uFlex * sig); }
+vec3 pagePos(vec2 uv, out float phiEnd) {
+  float q = rootQ(uv.y);
+  float ds = uv.x / float(STEPS);
+  vec2 xy = vec2(0.0);
+  for (int i = 0; i < STEPS; i++) {
+    float phi = angleAt(q, (float(i) + 0.5) * ds);
+    xy += vec2(cos(phi), sin(phi)) * ds;
+  }
+  xy *= uW;
+  phiEnd = angleAt(q, uv.x);
+  float c = cos(phiEnd);
+  float y = mix(uYR, uYL, ease(q)) + xy.y + gutterAt(xy.x) * c * c;
+  return vec3(xy.x, y, (0.5 - uv.y) * uH);
+}
+void main() {
+  float phi, phi2;
+  vec3 p = pagePos(aUV, phi);
+  vec3 pz = pagePos(aUV + vec2(0.0, 0.01), phi2);
+  vec3 tu = vec3(cos(phi), sin(phi), 0.0);
+  vNormal = normalize(cross(tu, pz - p));
+  vPos = p;
+  vFlat = cos(phi) * cos(phi);
+  vUV = aUV;
+  gl_Position = uViewProj * vec4(p, 1.0);
+}`;
+const PAGE_FS = HEAD + BG + SHADOW + LIGHT + /* glsl */`
+uniform vec3 uPaper;
+uniform float uW;
+uniform sampler2D uRecto, uVerso;    // l'image du recto (vu à droite) et du verso (vu à gauche)
+uniform vec2 uRectoScale, uVersoScale;
+in vec3 vPos;
+in vec3 vNormal;
+in float vFlat;
+in vec2 vUV;
+out vec4 outColor;
+void main() {
+  float ao = 1.0 - 0.32 * exp(-abs(vPos.x) / (0.07 * uW)) * vFlat; // creux du dos
+  // recto : le côté dont la normale regarde vers le haut quand la feuille est à droite ;
+  // le verso se lit miroir (le dos passe de gauche à droite de l'image)
+  bool recto = dot(vNormal, uEye - vPos) > 0.0;
+  vec3 a = texture(uRecto, 0.5 + (vec2(vUV.x, 1.0 - vUV.y) - 0.5) * uRectoScale).rgb;
+  vec3 b = texture(uVerso, 0.5 + (vec2(1.0 - vUV.x, 1.0 - vUV.y) - 0.5) * uVersoScale).rgb;
+  vec3 alb = uPaper * (recto ? a : b);
+  outColor = vec4(grain(litPaper(alb, normalize(vNormal), vPos, ao, 1.0)), 1.0);
+}`;
+
+// Les blocs de pages : un maillage fixe
+const MESH_VS = HEAD + /* glsl */`
+in vec3 aPos;
+in vec3 aNormal;
+in float aSide;
+out vec3 vPos;
+out vec3 vNormal;
+out float vSide;
+void main() {
+  vPos = aPos; vNormal = aNormal; vSide = aSide;
+  gl_Position = uViewProj * vec4(aPos, 1.0);
+}`;
+const MESH_FS = HEAD + BG + SHADOW + LIGHT + /* glsl */`
+uniform vec3 uPaper;
+uniform float uW, uH;
+uniform sampler2D uLeftTex, uRightTex;  // la page visible en haut de chaque bloc
+uniform vec2 uLeftScale, uRightScale;
+in vec3 vPos;
+in vec3 vNormal;
+in float vSide;
+out vec4 outColor;
+void main() {
+  vec3 n = normalize(vNormal);
+  vec3 alb = uPaper;
+  float ao = 1.0;
+  if (vSide > 0.5) {
+    // tranche : les bords des feuilles, à peine visibles, et le contact avec la table
+    float line = smoothstep(0.3, 0.5, abs(fract(vPos.y / 0.004) - 0.5));
+    alb *= 1.0 - 0.035 * line;
+    ao = mix(0.55, 1.0, smoothstep(0.0, 0.05, vPos.y));
+  } else if (n.y > 0.5) {
+    ao = 1.0 - 0.32 * exp(-abs(vPos.x) / (0.07 * uW));
+    float t = 0.5 + vPos.z / uH;
+    vec3 l = texture(uLeftTex, 0.5 + (vec2((vPos.x + uW) / uW, t) - 0.5) * uLeftScale).rgb;
+    vec3 r = texture(uRightTex, 0.5 + (vec2(vPos.x / uW, t) - 0.5) * uRightScale).rgb;
+    alb *= vPos.x < 0.0 ? l : r;
+  }
+  outColor = vec4(grain(litPaper(alb, n, vPos, ao, 0.0)), 1.0);
+}`;
+
+// Profondeur seule, vue de la lumière
+const DEPTH_FS = HEAD + "void main() {}";
+
+// Fond : un triangle qui couvre l'écran
+const BACK_VS = /* glsl */`#version 300 es
+const vec2 P[3] = vec2[](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+void main() { gl_Position = vec4(P[gl_VertexID], 0.0, 1.0); }`;
+const BACK_FS = HEAD + BG + /* glsl */`
+out vec4 outColor;
+void main() { outColor = vec4(grain(backdrop()), 1.0); }`;
+
+// La table : le fond, assombri par l'ombre du livre et le contact
+const GROUND_VS = HEAD + /* glsl */`
+in vec2 aXZ;
+out vec3 vPos;
+void main() {
+  vPos = vec3(aXZ.x, 0.0, aXZ.y);
+  gl_Position = uViewProj * vec4(vPos, 1.0);
+}`;
+const GROUND_FS = HEAD + BG + SHADOW + /* glsl */`
+uniform vec2 uExt;
+uniform float uShadowAmt;
+in vec3 vPos;
+out vec4 outColor;
+float sdBox(vec2 p, vec2 b) { vec2 d = abs(p) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
+void main() {
+  float vis = visibility(vPos, vec3(0.0, 1.0, 0.0));
+  float d = sdBox(vPos.xz, uExt);
+  float contact = (1.0 - smoothstep(-0.02, 0.22, d)) * 0.55 + (1.0 - smoothstep(0.0, 0.9, d)) * 0.25;
+  float dark = uShadowAmt * (0.62 * (1.0 - vis) + 0.5 * contact);
+  outColor = vec4(grain(backdrop() * (1.0 - clamp(dark, 0.0, 0.85))), 1.0);
+}`;
+
+function program(vs, fs) {
+  const compile = (type, src) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  };
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {};
+  const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) {
+    const name = gl.getActiveUniform(p, i).name.replace(/\[0\]$/, "");
+    u[name] = gl.getUniformLocation(p, name);
+  }
+  return { p, u };
+}
+const pageProg = program(PAGE_VS, PAGE_FS);
+const meshProg = program(MESH_VS, MESH_FS);
+const pageDepth = program(PAGE_VS, DEPTH_FS);
+const meshDepth = program(MESH_VS, DEPTH_FS);
+const backProg = program(BACK_VS, BACK_FS);
+const groundProg = program(GROUND_VS, GROUND_FS);
+
+// les attributs ont la même place dans tous les programmes qui partagent un maillage
+for (const pr of [pageProg, pageDepth]) gl.bindAttribLocation(pr.p, 0, "aUV");
+for (const pr of [meshProg, meshDepth]) { gl.bindAttribLocation(pr.p, 0, "aPos"); gl.bindAttribLocation(pr.p, 1, "aNormal"); gl.bindAttribLocation(pr.p, 2, "aSide"); }
+gl.bindAttribLocation(groundProg.p, 0, "aXZ");
+for (const pr of [pageProg, pageDepth, meshProg, meshDepth, groundProg]) {
+  gl.linkProgram(pr.p);
+  const n = gl.getProgramParameter(pr.p, gl.ACTIVE_UNIFORMS);
+  pr.u = {};
+  for (let i = 0; i < n; i++) {
+    const name = gl.getActiveUniform(pr.p, i).name.replace(/\[0\]$/, "");
+    pr.u[name] = gl.getUniformLocation(pr.p, name);
+  }
+}
+
+// ── Grille d'une feuille ──
+const pageVao = gl.createVertexArray();
+let pageCount = 0;
+{
+  const uv = [], idx = [];
+  for (let j = 0; j <= PAGE_NZ; j++) for (let i = 0; i <= PAGE_NX; i++) uv.push(i / PAGE_NX, j / PAGE_NZ);
+  for (let j = 0; j < PAGE_NZ; j++) for (let i = 0; i < PAGE_NX; i++) {
+    const a = j * (PAGE_NX + 1) + i, b = a + 1, c = a + PAGE_NX + 1, d = c + 1;
+    idx.push(a, b, c, b, d, c);
+  }
+  gl.bindVertexArray(pageVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+  pageCount = idx.length;
+  gl.bindVertexArray(null);
+}
+
+// ── Blocs de pages (gauche et droite), refaits quand l'épaisseur ou le creux changent ──
+const meshVao = gl.createVertexArray();
+const meshVb = gl.createBuffer();
+const meshIb = gl.createBuffer();
+let meshCount = 0;
+gl.bindVertexArray(meshVao);
+gl.bindBuffer(gl.ARRAY_BUFFER, meshVb);
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, meshIb);
+for (const [loc, size, off] of [[0, 3, 0], [1, 3, 12], [2, 1, 24]]) {
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 28, off);
+}
+gl.bindVertexArray(null);
+let meshKey = "";
+function buildBlocks(h, g) {
+  const key = `${h} ${g}`;
+  if (key === meshKey) return;
+  meshKey = key;
+  const v = [], idx = [];
+  const vert = (x, y, z, nx, ny, nz, side) => { v.push(x, y, z, nx, ny, nz, side); return v.length / 7 - 1; };
+  const quad = (a, b, c, d) => idx.push(a, b, c, a, c, d);
+  const N = 64;
+  const top = (x) => h + gutterAt(x, g);
+  for (const sgn of [1, -1]) {
+    const pts = Array.from({ length: N + 1 }, (_, i) => {
+      const x = sgn * (i / N) * W;
+      const dydx = (top(x + 1e-3) - top(x - 1e-3)) / 2e-3;
+      const l = Math.hypot(dydx, 1);
+      return { x, y: top(x), nx: -dydx / l, ny: 1 / l };
+    });
+    for (let i = 0; i < N; i++) {
+      const p = pts[i], q = pts[i + 1];
+      // dessus, incliné dans le creux du dos
+      quad(
+        vert(p.x, p.y, H / 2, p.nx, p.ny, 0, 0), vert(q.x, q.y, H / 2, q.nx, q.ny, 0, 0),
+        vert(q.x, q.y, -H / 2, q.nx, q.ny, 0, 0), vert(p.x, p.y, -H / 2, p.nx, p.ny, 0, 0),
+      );
+      // tranches haut et bas de page
+      for (const zs of [1, -1]) {
+        const z = zs * H / 2;
+        quad(vert(p.x, 0, z, 0, 0, zs, 1), vert(q.x, 0, z, 0, 0, zs, 1), vert(q.x, q.y, z, 0, 0, zs, 1), vert(p.x, p.y, z, 0, 0, zs, 1));
+      }
+    }
+    // tranche de gouttière
+    const xo = sgn * W, yo = top(xo);
+    quad(vert(xo, 0, H / 2, sgn, 0, 0, 1), vert(xo, 0, -H / 2, sgn, 0, 0, 1), vert(xo, yo, -H / 2, sgn, 0, 0, 1), vert(xo, yo, H / 2, sgn, 0, 0, 1));
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, meshVb);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, meshIb);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(idx), gl.STATIC_DRAW);
+  meshCount = idx.length;
+}
+
+// ── Table ──
+const groundVao = gl.createVertexArray();
+{
+  gl.bindVertexArray(groundVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  const S = 300;
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-S, -S, S, -S, S, S, -S, -S, S, S, -S, S]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+}
+const emptyVao = gl.createVertexArray();
+
+// ═══════════════════════════════════════════════════════════════════
+// Pages chargées : une texture par image (sRGB, lue en linéaire par le shader), recadrée au format A4
+// ═══════════════════════════════════════════════════════════════════
+const PAGE_ASPECT = W / H;
+const MAX_PAGE_PX = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
+const blankPage = (() => {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  return { tex, scale: [1, 1] };
+})();
+let pages = [];
+// k peut dépasser le nombre d'images : on repart du début
+const pageAt = (k) => (pages.length ? pages[((k % pages.length) + pages.length) % pages.length] : blankPage);
+
+async function loadPage(file) {
+  let bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const k = Math.min(1, MAX_PAGE_PX / Math.max(bmp.width, bmp.height));
+  if (k < 1) {
+    const small = await createImageBitmap(bmp, { resizeWidth: Math.round(bmp.width * k), resizeHeight: Math.round(bmp.height * k), resizeQuality: "high" });
+    bmp.close();
+    bmp = small;
+  }
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  // recadrage « cover » : l'image remplit la page, le surplus est coupé au centre
+  const a = bmp.width / bmp.height;
+  const scale = a > PAGE_ASPECT ? [PAGE_ASPECT / a, 1] : [1, a / PAGE_ASPECT];
+  bmp.close();
+  return { tex, scale };
+}
+function clearPages() {
+  for (const p of pages) gl.deleteTexture(p.tex);
+  pages = [];
+}
+async function setPages(files) {
+  const images = Array.from(files).filter((f) => f.type.startsWith("image/"))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+  if (!images.length) return;
+  $("pagesInfo").textContent = `Loading ${images.length} page${images.length > 1 ? "s" : ""}…`;
+  const loaded = [];
+  for (const f of images) {
+    try { loaded.push(await loadPage(f)); }
+    catch (err) { console.error("Could not read", f.name, err); }
+  }
+  clearPages();
+  pages = loaded;
+  showPagesInfo();
+}
+function showPagesInfo() {
+  $("clearPagesBtn").hidden = !pages.length;
+  $("pagesInfo").textContent = pages.length
+    ? `${pages.length} page${pages.length > 1 ? "s" : ""}, in file-name order, cropped to A4. 1 = left page, 2 = right page, then two more for each page that turns. In Forward, the book keeps going through them and starts again at the end.`
+    : "Blank pages. Load images (or drop them on the scene): they are laid in file-name order, cropped to A4. 1 = left page, 2 = right page, then two more for each page that turns.";
+}
+
+// ── Shadow map ──
+const shadowTex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+const shadowFbo = gl.createFramebuffer();
+gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo);
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
+gl.drawBuffers([gl.NONE]);
+gl.readBuffer(gl.NONE);
+gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+gl.bindTexture(gl.TEXTURE_2D, null);
+
+// ── Petites matrices (colonnes, comme WebGL) ──
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const norm = (a) => { const l = Math.hypot(...a); return a.map((x) => x / l); };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function perspective(fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+  return [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0];
+}
+function ortho(r, near, far) {
+  return [1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, -2 / (far - near), 0, 0, 0, -(far + near) / (far - near), 1];
+}
+function lookAt(eye, target, up) {
+  const z = norm(sub(eye, target)), x = norm(cross(up, z)), y = cross(z, x);
+  return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1];
+}
+function mul(a, b) {
+  const o = new Array(16).fill(0);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k];
+  return o;
+}
+// couleur du sélecteur : sRGB pour le fond, linéaire pour le papier (éclairé)
+const hex = (id) => { const s = $(id).value; return [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255); };
+const toLinear = (c) => c.map((x) => Math.pow(x, 2.2));
+
+// ═══════════════════════════════════════════════════════════════════
+// Le temps
+// Forward : les feuilles passent à gauche, un temps calme, et la boucle repart ; une feuille
+// posée à gauche se confond avec le bloc, donc la reprise ne se voit pas.
+// Back & forth : elles reviennent ensuite dans l'ordre inverse.
+// ═══════════════════════════════════════════════════════════════════
+function timeline() {
+  const n = num("sheetsSlider"), d = num("turnSlider"), sg = num("staggerSlider"), hold = num("holdSlider");
+  const pingpong = $("loopSelect").value === "pingpong";
+  const run = d * (1 + (n - 1) * sg);
+  return { n, d, sg, hold, run, pingpong, total: pingpong ? 2 * (run + hold) : run + hold };
+}
+function sheetProgress(i, t, tl) {
+  const { n, d, sg, hold, run, pingpong } = tl;
+  if (t < run) return clamp((t - i * sg * d) / d, 0, 1);
+  if (!pingpong || t < run + hold) return 1;
+  const tb = t - run - hold;
+  return 1 - clamp((tb - (n - 1 - i) * sg * d) / d, 0, 1);
+}
+const smooth = (x) => x * x * (3 - 2 * x);
+
+// ═══════════════════════════════════════════════════════════════════
+// Dessin
+// ═══════════════════════════════════════════════════════════════════
+function render(t, w, h) {
+  const tl = timeline();
+  const thick = num("thickSlider"), gutter = num("gutterSlider");
+  buildBlocks(thick, gutter);
+
+  // caméra : orbite lente et léger travelling, bouclés sur la durée
+  const drift = num("swaySlider");
+  const ph = (2 * Math.PI * t) / tl.total;
+  const yaw = (num("yawSlider") + drift * 9 * Math.sin(ph)) * DEG;
+  const pitch = (num("pitchSlider") + drift * 2.5 * Math.sin(ph + 1.1)) * DEG;
+  const dist = num("distSlider") * (1 - drift * 0.06 * (0.5 - 0.5 * Math.cos(ph)));
+  const target = [0, 0.15, 0];
+  const eye = [dist * Math.cos(pitch) * Math.sin(yaw), target[1] + dist * Math.sin(pitch), dist * Math.cos(pitch) * Math.cos(yaw)];
+  const viewProj = mul(perspective(num("fovSlider") * DEG, w / h, 0.1, 600), lookAt(eye, target, [0, 1, 0]));
+
+  // lumière : direction, et sa caméra orthographique cadrée sur le livre
+  const la = num("lightSlider") * DEG, lh = num("lightHSlider") * DEG;
+  const light = [Math.sin(la) * Math.cos(lh), Math.sin(lh), Math.cos(la) * Math.cos(lh)];
+  const lc = [0, 0.4, 0];
+  const LNEAR = 1, LFAR = 24;
+  const lightVP = mul(ortho(4.2, LNEAR, LFAR), lookAt(lc.map((c, i) => c + light[i] * 12), lc, light[1] > 0.98 ? [0, 0, -1] : [0, 1, 0]));
+
+  const bg = hex("bgColor"), paper = toLinear(hex("paperColor"));
+  const shadowAmt = num("shadowSlider");
+  const P = Array.from({ length: tl.n }, (_, i) => sheetProgress(i, t, tl));
+  // pages à l'écran : en Forward, chaque boucle avance de deux pages par feuille tournée
+  const base = tl.pingpong ? 0 : cycle * 2 * tl.n;
+  const bindPage = (unit, page, scaleLoc) => {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, page.tex);
+    gl.uniform2fv(scaleLoc, page.scale);
+  };
+
+  const drawBook = (pp, mp, vp) => {
+    gl.useProgram(mp.p);
+    gl.uniformMatrix4fv(mp.u.uViewProj, false, vp);
+    if (mp.u.uLeftTex) {
+      gl.uniform1i(mp.u.uLeftTex, 1);
+      gl.uniform1i(mp.u.uRightTex, 2);
+      gl.uniform1f(mp.u.uH, H);
+      bindPage(1, pageAt(base), mp.u.uLeftScale);
+      bindPage(2, pageAt(base + 1 + 2 * tl.n), mp.u.uRightScale);
+    }
+    gl.bindVertexArray(meshVao);
+    gl.drawElements(gl.TRIANGLES, meshCount, gl.UNSIGNED_INT, 0);
+    gl.useProgram(pp.p);
+    gl.uniformMatrix4fv(pp.u.uViewProj, false, vp);
+    gl.uniform1f(pp.u.uFlex, num("flexSlider"));
+    gl.uniform1f(pp.u.uLead, num("leadSlider"));
+    gl.uniform1f(pp.u.uGutter, gutter);
+    gl.uniform1f(pp.u.uW, W);
+    gl.uniform1f(pp.u.uH, H);
+    gl.bindVertexArray(pageVao);
+    for (let i = 0; i < tl.n; i++) {
+      // la feuille 0 est au-dessus à droite, donc en dessous une fois à gauche
+      gl.uniform1f(pp.u.uP, P[i]);
+      gl.uniform1f(pp.u.uYR, thick + (tl.n - i) * SHEET_GAP);
+      gl.uniform1f(pp.u.uYL, thick + (i + 1) * SHEET_GAP);
+      if (pp.u.uRecto) {
+        gl.uniform1i(pp.u.uRecto, 1);
+        gl.uniform1i(pp.u.uVerso, 2);
+        bindPage(1, pageAt(base + 1 + 2 * i), pp.u.uRectoScale);
+        bindPage(2, pageAt(base + 2 + 2 * i), pp.u.uVersoScale);
+      }
+      gl.drawElements(gl.TRIANGLES, pageCount, gl.UNSIGNED_SHORT, 0);
+    }
+  };
+
+  // 1. ombre : la profondeur du livre vue depuis la lumière
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo);
+  gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthMask(true);
+  gl.disable(gl.CULL_FACE);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.POLYGON_OFFSET_FILL);
+  gl.polygonOffset(1.5, 2);
+  drawBook(pageDepth, meshDepth, lightVP);
+  gl.disable(gl.POLYGON_OFFSET_FILL);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+  // 2. la scène
+  gl.viewport(0, 0, w, h);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  const soft = 0.0015 + num("softSlider") * 0.016;
+  const shared = (pr) => {
+    gl.useProgram(pr.p);
+    const u = pr.u;
+    if (u.uViewProj) gl.uniformMatrix4fv(u.uViewProj, false, viewProj);
+    if (u.uLightVP) gl.uniformMatrix4fv(u.uLightVP, false, lightVP);
+    if (u.uShadow) gl.uniform1i(u.uShadow, 0);
+    if (u.uLight) gl.uniform3fv(u.uLight, light);
+    if (u.uSoft) gl.uniform1f(u.uSoft, soft);
+    if (u.uBias) gl.uniform1f(u.uBias, 0.004 / (LFAR - LNEAR));
+    if (u.uEye) gl.uniform3fv(u.uEye, eye);
+    if (u.uExposure) gl.uniform1f(u.uExposure, num("exposureSlider"));
+    if (u.uShadowAmt) gl.uniform1f(u.uShadowAmt, shadowAmt);
+    if (u.uBg) gl.uniform3fv(u.uBg, bg);
+    if (u.uRes) gl.uniform2f(u.uRes, w, h);
+    if (u.uPaper) gl.uniform3fv(u.uPaper, paper);
+    if (u.uW) gl.uniform1f(u.uW, W);
+  };
+
+  gl.depthMask(false);
+  gl.disable(gl.DEPTH_TEST);
+  shared(backProg);
+  gl.bindVertexArray(emptyVao);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  gl.enable(gl.DEPTH_TEST);
+  shared(groundProg);
+  gl.uniform2f(groundProg.u.uExt, W, H / 2);
+  gl.bindVertexArray(groundVao);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  gl.depthMask(true);
+
+  shared(meshProg);
+  shared(pageProg);
+  // drawBook refait useProgram : les uniformes posés ci-dessus restent attachés à chaque programme
+  drawBook(pageProg, meshProg, viewProj);
+  gl.bindVertexArray(null);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Formats, lecture
+// ═══════════════════════════════════════════════════════════════════
+const FORMATS = {
+  portrait: { w: 1080, h: 1350 },
+  din:      { w: 1240, h: 1754 },
+  square:   { w: 1080, h: 1080 },
+  story:    { w: 1080, h: 1920 },
+};
+const DEFAULT_FORMAT = "portrait";
+let currentFormat = DEFAULT_FORMAT;
+let playing = true;
+let t = 0;
+let cycle = 0;   // boucles déjà jouées : en Forward, elles font avancer les pages
+let lastNow = performance.now();
+
+const SCENE_MARGIN = 40;
+function applyFormat(key) {
+  currentFormat = key;
+  const { w, h } = FORMATS[key];
+  formatButtons.forEach((btn) => btn.classList.toggle("active", btn.dataset.format === key));
+  $("formatInfo").textContent = `${w} × ${h} px`;
+  resizeScene();
+}
+function resizeScene() {
+  const { w, h } = FORMATS[currentFormat];
+  const k = Math.max(0.01, Math.min((mainEl.clientWidth - SCENE_MARGIN * 2) / w, (mainEl.clientHeight - SCENE_MARGIN * 2) / h));
+  scene.style.width = w * k + "px";
+  scene.style.height = h * k + "px";
+  const dpr = window.devicePixelRatio || 1;
+  scene.width = Math.max(1, Math.round(w * k * dpr));
+  scene.height = Math.max(1, Math.round(h * k * dpr));
+}
+
+function setPlaying(on) {
+  playing = on;
+  transportButtons.forEach((b) => {
+    const a = b.dataset.action;
+    b.classList.toggle("active", (a === "play" && on) || (a === "pause" && !on));
+  });
+}
+transportButtons.forEach((btn) => btn.addEventListener("click", () => {
+  if (btn.dataset.action === "restart") { t = 0; cycle = 0; setPlaying(true); }
+  if (btn.dataset.action === "play") setPlaying(true);
+  if (btn.dataset.action === "pause") setPlaying(false);
+}));
+
+function frame(now) {
+  const dt = Math.min(0.1, (now - lastNow) / 1000);
+  lastNow = now;
+  const total = timeline().total;
+  if (playing) t += dt;
+  if (t >= total) cycle += Math.floor(t / total);
+  t = ((t % total) + total) % total;
+  $("timeLabel").textContent = `${t.toFixed(2)} / ${total.toFixed(2)} s`;
+  render(t, scene.width, scene.height);
+  requestAnimationFrame(frame);
+}
+
+// ── Orbite à la souris : glisser pour tourner, molette pour s'approcher ──
+let drag = null;
+const setSlider = (id, v) => {
+  const el = $(id);
+  el.value = clamp(v, Number(el.min), Number(el.max));
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+};
+scene.addEventListener("pointerdown", (e) => {
+  drag = { x: e.clientX, y: e.clientY, yaw: num("yawSlider"), pitch: num("pitchSlider") };
+  scene.setPointerCapture(e.pointerId);
+  scene.classList.add("dragging");
+});
+scene.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const yaw = drag.yaw - (e.clientX - drag.x) * 0.35;
+  setSlider("yawSlider", ((yaw + 540) % 360) - 180);
+  setSlider("pitchSlider", drag.pitch + (e.clientY - drag.y) * 0.25);
+});
+const endDrag = () => { drag = null; scene.classList.remove("dragging"); };
+scene.addEventListener("pointerup", endDrag);
+scene.addEventListener("pointercancel", endDrag);
+scene.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  setSlider("distSlider", num("distSlider") * Math.exp(e.deltaY * 0.001));
+}, { passive: false });
+
+// ── Panneau, plein écran, réinitialiser ──
+const togglePanel = () => { document.body.classList.toggle("panel-hidden"); resizeScene(); };
+const toggleFullscreen = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen?.();
+};
+$("fullscreenBtn").addEventListener("click", toggleFullscreen);
+$("hidePanelBtn").addEventListener("click", togglePanel);
+window.addEventListener("keydown", (e) => {
+  if (e.target.closest?.("input, textarea, select")) return;
+  if (e.key === "h" || e.key === "H") togglePanel();
+  if (e.key === "f" || e.key === "F") toggleFullscreen();
+  if (e.key === " ") { e.preventDefault(); setPlaying(!playing); }
+});
+// ── Pages : bouton, ou images glissées sur la scène ──
+$("pagesBtn").addEventListener("click", () => $("pagesInput").click());
+$("pagesInput").addEventListener("change", (e) => { setPages(e.target.files); e.target.value = ""; });
+$("clearPagesBtn").addEventListener("click", () => { clearPages(); showPagesInfo(); });
+mainEl.addEventListener("dragover", (e) => { e.preventDefault(); mainEl.classList.add("over"); });
+mainEl.addEventListener("dragleave", () => mainEl.classList.remove("over"));
+mainEl.addEventListener("drop", (e) => {
+  e.preventDefault();
+  mainEl.classList.remove("over");
+  setPages(e.dataTransfer.files);
+});
+
+$("resetBtn").addEventListener("click", () => {
+  resetFields();
+  applyFormat(DEFAULT_FORMAT);
+  t = 0;
+  cycle = 0;
+  setPlaying(true);
+});
+$("privacyBtn").addEventListener("click", () => $("privacyDialog").showModal());
+formatButtons.forEach((btn) => btn.addEventListener("click", () => applyFormat(btn.dataset.format)));
+window.addEventListener("resize", resizeScene);
+document.addEventListener("fullscreenchange", resizeScene);
+
+// ── Export PNG : la scène redessinée à la taille réelle du format, au temps courant ──
+$("exportBtn").addEventListener("click", () => {
+  const { w, h } = FORMATS[currentFormat];
+  const prev = [scene.width, scene.height];
+  scene.width = w; scene.height = h;
+  render(t, w, h);
+  scene.toBlob((blob) => {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `edition-${currentFormat}-${w}x${h}.png`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, "image/png");
+  [scene.width, scene.height] = prev;
+});
+
+resetFields();
+applyFormat(DEFAULT_FORMAT);
+setPlaying(true);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Technical draw</title>
+<!-- interface commune des outils (verre, typo, sliders), puis la mise en page propre à l'outil -->
+<link rel="stylesheet" href="../ui/ui_001.css" />
+<link rel="stylesheet" href="style.css" />
+<script defer src="../ui/ui_001.js"></script>
+</head>
+<body data-mobile="ok" data-layout="panels">
+
+<!-- Panneau latéral (paramètres) -->
+<aside id="panel">
+
+  <header id="panelHead">
+    <p class="eyebrow"><a class="badge backLink" href="../" title="Back to all tools">← Digital tools</a></p>
+    <h1 class="toolTitle">Technical draw</h1>
+  </header>
+
+  <!-- Composition : neuf dessins techniques abstraits, tous en mouvement et à fond perdu ; Shuffle tire une autre variante -->
+  <div class="section">
+    <h2>Composition</h2>
+    <div class="row">
+      <label for="compSelect">Drawing</label>
+      <select id="compSelect">
+          <option value="network" selected>01 · Network</option>
+          <option value="plot">02 · Char plot</option>
+          <option value="bars">03 · Data bars</option>
+          <option value="wire">04 · Wireframe</option>
+          <option value="flow">05 · Flow</option>
+          <option value="lattice">06 · Lattice</option>
+          <option value="glyphs">07 · Glyphs</option>
+          <option value="chord">08 · Chord</option>
+          <option value="sankey">09 · Sankey</option>
+      </select>
+    </div>
+    <div class="btnRow">
+      <button id="shuffleBtn" type="button" title="Another variant of the same drawing · S">Shuffle</button>
+    </div>
+    <p class="hint" id="seedInfo"></p>
+  </div>
+
+  <!-- Trait : densité, épaisseur, calques transparents, vitesse -->
+  <div class="section">
+    <h2>Drawing</h2>
+    <div class="row" data-comps="network plot bars wire flow lattice glyphs chord"><label for="densitySlider" title="How many rings, nodes, bars, rays, modules…">Density</label><input id="densitySlider" type="range" min="0" max="1" step="0.01" value="0.5" /></div>
+    <div class="row" data-comps="network wire flow lattice chord sankey"><label for="lineSlider" title="Thickness of the lines">Line</label><input id="lineSlider" type="range" min="0.3" max="4" step="0.05" value="1.2" /></div>
+    <div class="row" data-comps="network plot bars wire lattice chord sankey"><label for="ghostSlider" title="Opacity of the hidden and secondary layers: back faces, beams, guides">Ghost</label><input id="ghostSlider" type="range" min="0" max="1" step="0.01" value="0.3" /></div>
+    <div class="row"><label for="speedSlider" title="Speed of the motion · 1 = one loop in 12 s">Speed</label><input id="speedSlider" type="range" min="0.25" max="3" step="0.05" value="1" /></div>
+  </div>
+
+  <!-- Textes : étiquettes (séparées par des virgules) pour Network et Wireframe, notes pour Char plot -->
+  <div class="section" data-comps="network wire plot">
+    <h2>Text</h2>
+    <div id="textFields">
+      <textarea id="labelsInput" data-comps="network wire" rows="2" maxlength="400" aria-label="Labels" placeholder="Labels, separated by commas">Origin, Vector, Node, Signal, Relay, Index, Field, Axis, Orbit, Datum, Phase, Echo</textarea>
+      <textarea id="notesInput" data-comps="plot" rows="4" maxlength="400" aria-label="Notes" placeholder="Notes, one per line">XY  axes of motion
+01  measured interval
+18  raw readings
+Ref. TD-000 / scale 1:100</textarea>
+    </div>
+  </div>
+
+  <!-- Papier : noir sur blanc, ou l'inverse ; grain d'impression -->
+  <div class="section">
+    <h2>Paper</h2>
+    <label class="check" title="White lines on black paper"><input id="invertCheck" type="checkbox" /><span>Invert</span></label>
+    <div class="row"><label for="grainSlider" title="Print grain over the drawing">Grain</label><input id="grainSlider" type="range" min="0" max="1" step="0.01" value="0" /></div>
+  </div>
+
+  <!-- Affichage -->
+  <div class="section collapsed">
+    <h2>Display</h2>
+    <div class="btnRow">
+      <button id="fullscreenBtn" type="button">Full screen · F</button>
+      <button id="hidePanelBtn" type="button">Hide · H</button>
+    </div>
+  </div>
+
+  <footer id="panelFooter">
+    <button id="resetBtn" type="button">Reset</button>
+    <button id="privacyBtn" type="button">Privacy · GDPR</button>
+  </footer>
+</aside>
+
+<!-- Notice de confidentialité (RGPD) -->
+<dialog id="privacyDialog" aria-labelledby="privacyTitle">
+  <h2 id="privacyTitle">Privacy · GDPR</h2>
+
+  <h3>Data controller</h3>
+  <p>Valentin Maynadié — contact: <a href="mailto:valentinmaynadie@gmail.com">valentinmaynadie@gmail.com</a></p>
+
+  <h3>Texts and exports</h3>
+  <p>What you type stays in your browser: nothing is sent anywhere, and everything disappears when you close the page. PNG and MP4 files are made locally.</p>
+
+  <h3>Cookies and tracking</h3>
+  <p>This site uses no cookies, no analytics and no user accounts. Fonts are served with the page.</p>
+
+  <h3>Third-party services</h3>
+  <ul>
+    <li>jsDelivr — MP4 video muxer, when you export a video.</li>
+  </ul>
+  <p>This service receives your IP address, which it needs to send the file.</p>
+
+  <h3>Your rights</h3>
+  <p>This site keeps no personal data. For any question about your rights (access, rectification, erasure, objection), write to the address above. You can also contact the CNIL, the French data protection authority (cnil.fr).</p>
+
+  <form method="dialog">
+    <button type="submit">Close</button>
+  </form>
+</dialog>
+
+<!-- Zone principale : l'affiche -->
+<div id="main">
+  <canvas id="scene" data-crop></canvas>
+</div>
+
+<!-- Panneau de droite, calé en bas : mode, format de l'affiche, lecteur, export (comme Card ring) -->
+<aside id="rightPanel">
+  <!-- Mode de travail : image (export PNG de l'instant affiché) ou vidéo (boucle de 5, 10 ou 15 s, export MP4) -->
+  <div id="modeSwitch" role="group" aria-label="Mode">
+    <button type="button" data-mode="image" aria-pressed="true">Image</button>
+    <button type="button" data-mode="video" aria-pressed="false">Video</button>
+  </div>
+
+  <div id="formatButtons">
+    <button type="button" data-format="din">A4</button>
+    <button type="button" data-format="square">1:1</button>
+    <button type="button" data-format="portrait">4:5</button>
+    <button type="button" data-format="story">9:16</button>
+  </div>
+  <p id="formatInfo"></p>
+
+  <!-- Lecture de la boucle -->
+  <div id="motionControls">
+    <div id="transport">
+      <button type="button" data-action="start" title="Start" aria-label="Start">
+        <svg viewBox="0 0 16 16"><rect x="3" y="3" width="2" height="10"/><polygon points="13,3 13,13 6,8"/></svg>
+      </button>
+      <button type="button" data-action="prev" title="Previous frame" aria-label="Previous frame">
+        <svg viewBox="0 0 16 16"><polygon points="12,3 12,13 4,8"/></svg>
+      </button>
+      <button type="button" data-action="pause" title="Pause · Space" aria-label="Pause">
+        <svg viewBox="0 0 16 16"><rect x="4" y="3" width="3" height="10"/><rect x="9" y="3" width="3" height="10"/></svg>
+      </button>
+      <button type="button" data-action="play" title="Play · Space" aria-label="Play">
+        <svg viewBox="0 0 16 16"><polygon points="4,3 4,13 12,8"/></svg>
+      </button>
+      <button type="button" data-action="next" title="Next frame" aria-label="Next frame">
+        <svg viewBox="0 0 16 16"><polygon points="3,3 3,13 10,8"/><rect x="11" y="3" width="2" height="10"/></svg>
+      </button>
+    </div>
+    <p id="motionTimeLabel">0:00.00 / 0:00.00</p>
+  </div>
+
+  <div class="row" id="durationRow" hidden>
+    <label for="durationSelect">Duration</label>
+    <select id="durationSelect" class="asPills">
+      <option value="5">5 s</option>
+      <option value="10" selected>10 s</option>
+      <option value="15">15 s</option>
+    </select>
+  </div>
+
+  <div id="exportRow">
+    <button id="exportBtn" type="button">Export PNG</button>
+    <button id="exportMp4Btn" type="button" hidden>Export MP4 (10 s)</button>
+  </div>
+</aside>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// Technical draw — neuf dessins techniques abstraits, monochromes, en mouvement.
+// Chaque composition est une fonction du temps : p, la place dans la boucle (0 à 1),
+// si bien que l'aperçu et l'export MP4 image par image donnent la même animation.
+// Le dessin se fait dans un repère dont le petit côté vaut 800 unités, quel que soit le format.
+// ═══════════════════════════════════════════════════════════════════
+const $ = (id) => document.getElementById(id);
+const num = (id) => Number($(id).value);
+const mod = (a, b) => ((a % b) + b) % b;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const TAU = Math.PI * 2;
+const mainEl = $("main");
+const scene = $("scene");
+const formatButtons = Array.from(document.querySelectorAll("#formatButtons button"));
+const panelFields = Array.from(document.querySelectorAll("#panel input, #panel textarea, #panel select"));
+const FPS = 30;
+const BASE_LOOP = 12;   // une boucle à la vitesse 1, en secondes
+
+// Nord Regular pour les titres et étiquettes, Nord Mono (capitales) pour les chiffres et les données
+const SANS = "Nord Regular", MONO = "Nord Mono";
+for (const [name, file] of [[SANS, "Nord_pro_regular.ttf"], [MONO, "Nord_pro_mono.ttf"]]) {
+  new FontFace(name, `url('../fonts/${file}')`).load()
+    .then((f) => { document.fonts.add(f); dirty = true; })
+    .catch((err) => console.error(`Could not load the ${name} font:`, err));
+}
+
+// Au rechargement, le navigateur restaure les anciens réglages : on repart des valeurs du HTML
+const DEFAULT_SEED = 1;
+let seed = DEFAULT_SEED;
+function resetFields() {
+  for (const el of panelFields) {
+    if (el.type === "checkbox") el.checked = el.defaultChecked;
+    else if (el.tagName === "SELECT") el.value = (Array.from(el.options).find((o) => o.defaultSelected) ?? el.options[0]).value;
+    else el.value = el.defaultValue;
+    el.dispatchEvent(new Event("input"));   // la valeur affichée à côté du curseur suit
+  }
+  seed = DEFAULT_SEED;
+}
+resetFields();
+
+// Formats d'affiche : taille réelle d'export en px
+const FORMATS = {
+  portrait: { w: 1080, h: 1350 },
+  din:      { w: 1240, h: 1754 },
+  square:   { w: 1080, h: 1080 },
+  story:    { w: 1080, h: 1920 },
+};
+const DEFAULT_FORMAT = "portrait";
+let currentFormat = DEFAULT_FORMAT;
+const SHORT = 800;
+let sceneW = 800, sceneH = 1000;
+const SCENE_MARGIN = 40;
+
+function applyFormat(key) {
+  currentFormat = key;
+  const { w, h } = FORMATS[key];
+  const s = SHORT / Math.min(w, h);
+  sceneW = w * s;
+  sceneH = h * s;
+  formatButtons.forEach((btn) => btn.classList.toggle("active", btn.dataset.format === key));
+  $("formatInfo").textContent = `${w} × ${h} px`;
+  resizeScene();
+}
+function resizeScene() {
+  const k = Math.min((mainEl.clientWidth - SCENE_MARGIN * 2) / sceneW, (mainEl.clientHeight - SCENE_MARGIN * 2) / sceneH);
+  scene.style.width = sceneW * k + "px";
+  scene.style.height = sceneH * k + "px";
+  const dpr = window.devicePixelRatio || 1;
+  scene.width = Math.round(sceneW * k * dpr);
+  scene.height = Math.round(sceneH * k * dpr);
+  dirty = true;
+}
+
+// ── Hasard reproductible : la même graine donne le même dessin ──
+function rng(s) {
+  let a = s >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ── Outils de dessin ──
+function font(c, fam, size) { c.font = `${size}px "${fam}", monospace`; }
+function line(c, x1, y1, x2, y2) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
+function disc(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
+function ring(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); }
+// un texte en capitales mono
+function mono(g, text, x, y, size, align = "left", base = "middle") {
+  font(g.c, MONO, size);
+  g.c.textAlign = align;
+  g.c.textBaseline = base;
+  g.c.fillText(String(text).toUpperCase(), x, y);
+}
+function sans(g, text, x, y, size, align = "left", base = "alphabetic") {
+  font(g.c, SANS, size);
+  g.c.textAlign = align;
+  g.c.textBaseline = base;
+  g.c.fillText(String(text), x, y);
+}
+// une étiquette pleine : pastille à l'encre, texte au papier
+function pill(g, text, x, y, size) {
+  const c = g.c;
+  font(c, MONO, size);
+  const t = String(text).toUpperCase(), w = c.measureText(t).width + size * 1.4, h = size * 1.9;
+  c.fillStyle = g.ink(1);
+  c.beginPath();
+  c.roundRect(x - w / 2, y - h / 2, w, h, h / 2);
+  c.fill();
+  c.fillStyle = g.paper(1);
+  mono(g, t, x, y + size * 0.05, size, "center");
+  c.fillStyle = g.ink(1);
+}
+function arrowHead(c, x, y, ang, s) {
+  c.beginPath();
+  c.moveTo(x + Math.cos(ang) * s, y + Math.sin(ang) * s);
+  c.lineTo(x + Math.cos(ang + 2.5) * s * 0.8, y + Math.sin(ang + 2.5) * s * 0.8);
+  c.lineTo(x + Math.cos(ang - 2.5) * s * 0.8, y + Math.sin(ang - 2.5) * s * 0.8);
+  c.closePath();
+  c.fill();
+}
+// rotation autour de l'axe horizontal (x)
+const rotX = (x, y, z, a) => [x, y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)];
+// une ligne 3D projetée : ce qui est devant à l'encre, ce qui est derrière en transparence (Ghost)
+// pts : [x, y, z] à l'écran, z > 0 devant ; dash : la part tracée de chaque segment (1 = trait plein)
+function strokeDepth(g, pts, closed, dash = 1) {
+  const front = new Path2D(), back = new Path2D(), n = pts.length, segs = closed ? n : n - 1;
+  for (let i = 0; i < segs; i++) {
+    const a = pts[i], b = pts[(i + 1) % n];
+    const path = (a[2] + b[2]) / 2 >= 0 ? front : back;
+    path.moveTo(a[0], a[1]);
+    path.lineTo(lerp(a[0], b[0], dash), lerp(a[1], b[1], dash));
+  }
+  g.c.strokeStyle = g.ink(g.ghost);
+  g.c.stroke(back);
+  g.c.strokeStyle = g.ink(1);
+  g.c.stroke(front);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Les compositions : g = { c, W, H, p, lw, dens, ghost, ink(a), paper(a), R (hasard), labels, notes, title, sub }
+// ═══════════════════════════════════════════════════════════════════
+
+// 01 · Network — des étiquettes reliées par des traits épais ; le graphe dérive lentement
+function drawNetwork(g) {
+  const { c, W, H, p, R } = g;
+  const N = Math.round(5 + g.dens * 11);
+  const nodes = Array.from({ length: N }, (_, i) => {
+    const a = R() * TAU, r = Math.sqrt(R());
+    return {
+      bx: W / 2 + Math.cos(a) * r * W * 0.44, by: H / 2 + Math.sin(a) * r * H * 0.42,
+      k: 1 + Math.floor(R() * 2), ph: R(), label: g.labels[i % g.labels.length] ?? `N${i}`,
+    };
+  });
+  for (const nd of nodes) {
+    nd.x = nd.bx + Math.sin(TAU * (p * nd.k + nd.ph)) * W * 0.04;
+    nd.y = nd.by + Math.cos(TAU * (p * nd.k + nd.ph * 1.7)) * H * 0.03;
+  }
+  // chaque nœud se relie au plus proche de ceux qui le précèdent (un arbre), plus quelques liens en plus
+  const edges = [];
+  for (let i = 1; i < N; i++) {
+    let best = 0, bd = Infinity;
+    for (let j = 0; j < i; j++) {
+      const d = (nodes[i].bx - nodes[j].bx) ** 2 + (nodes[i].by - nodes[j].by) ** 2;
+      if (d < bd) { bd = d; best = j; }
+    }
+    edges.push([i, best, true]);
+  }
+  for (let k = 0; k < Math.round(N * 0.6); k++) edges.push([Math.floor(R() * N), Math.floor(R() * N), false]);
+  c.lineCap = "round";
+  // enveloppe en pointillés
+  c.lineWidth = g.lw * 0.6;
+  c.setLineDash([2, 5]);
+  c.strokeStyle = g.ink(g.ghost);
+  c.beginPath();
+  c.ellipse(W / 2, H / 2, W * 0.53, H * 0.5, 0.2 * Math.sin(TAU * p), 0, TAU);
+  c.stroke();
+  c.setLineDash([]);
+  for (const [i, j, main] of edges) {
+    if (i === j) continue;
+    const a = nodes[i], b = nodes[j];
+    c.lineWidth = main ? g.lw * 4 : g.lw * 1.2;
+    c.strokeStyle = g.ink(main ? 1 : g.ghost + 0.15);
+    c.beginPath();
+    c.moveTo(a.x, a.y);
+    if (main) c.lineTo(b.x, b.y);
+    else c.quadraticCurveTo((a.x + b.x) / 2 + (a.y - b.y) * 0.3, (a.y + b.y) / 2 + (b.x - a.x) * 0.3, b.x, b.y);
+    c.stroke();
+  }
+  c.lineCap = "butt";
+  nodes.forEach((nd, i) => {
+    pill(g, nd.label, nd.x, nd.y, 10);
+    mono(g, String(i + 1).padStart(2, "0"), nd.x, nd.y - 19, 7, "center");
+  });
+}
+
+// 02 · Char plot — des courbes écrites avec des caractères, comme une sortie de données brute
+function drawPlot(g) {
+  const { c, W, H, p, R } = g;
+  const cs = lerp(20, 8, g.dens), cols = Math.floor(W / cs), rows = Math.floor(H / cs);
+  const ox = (W - cols * cs) / 2, oy = (H - rows * cs) / 2;
+  const grid = new Map();
+  const put = (u, v, ch) => {
+    const i = Math.round(u * (cols - 1)), j = Math.round(v * (rows - 1));
+    if (i >= 0 && j >= 0 && i < cols && j < rows) grid.set(j * cols + i, ch);
+  };
+  const steps = cols * 6, ph = R();
+  for (let s = 0; s <= steps; s++) {
+    const u = s / steps;
+    put(u, 0.62, "E");                                                       // la ligne de base
+    put(u, 0.45 + 0.22 * Math.sin(TAU * (u * 1.5 + p + ph)), "A");
+    put(u, 0.15 + 0.6 * u + 0.06 * Math.sin(TAU * (u * 3 - p)), "B");
+    put(u, 0.9 - 2.2 * (u - 0.5 - 0.15 * Math.sin(TAU * p)) ** 2, "F");
+    const a = TAU * u, rr = 0.16 + 0.03 * Math.sin(TAU * (p * 2));
+    put(0.62 + rr * Math.cos(a + TAU * p) * (H / W), 0.3 + rr * Math.sin(a + TAU * p), "C");
+    put(0.22 + 0.04 * Math.sin(TAU * (u * 2 + p)), u * 0.62, "I");
+  }
+  for (let k = 0; k < 24; k++) put(R(), R() * 0.9, "O");
+  // la trame des cases vides, en transparence
+  c.fillStyle = g.ink(g.ghost * 0.6);
+  for (let j = 0; j < rows; j += 2) for (let i = 0; i < cols; i += 2) c.fillRect(ox + i * cs + cs / 2 - 0.5, oy + j * cs + cs / 2 - 0.5, 1, 1);
+  c.fillStyle = g.ink(1);
+  font(c, MONO, cs * 0.95);
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  for (const [k, ch] of grid) c.fillText(ch, ox + (k % cols) * cs + cs / 2, oy + Math.floor(k / cols) * cs + cs / 2);
+  // l'équation affichée et la légende
+  const eq = `Y = 0.22·SIN(2π(1.5X + ${p.toFixed(3)}))`;
+  c.fillStyle = g.paper(1);
+  font(c, MONO, 9);
+  const w = c.measureText(eq).width;
+  c.fillRect(W * 0.94 - w - 6, H * 0.8 - 9, w + 12, 18);
+  c.fillStyle = g.ink(1);
+  mono(g, eq, W * 0.94, H * 0.8, 9, "right");
+  g.notes.slice(0, 3).forEach((l, i) => {
+    c.fillStyle = g.paper(1);
+    font(c, MONO, 10);
+    c.fillRect(W * 0.06 - 4, H * 0.7 + i * 16 - 8, c.measureText(l.toUpperCase()).width + 8, 16);
+    c.fillStyle = g.ink(1);
+    mono(g, l, W * 0.06, H * 0.7 + i * 16, 10);
+  });
+}
+
+// 03 · Data bars — des barres numérotées en escalier, traversées par une onde, à fond perdu
+function drawBars(g) {
+  const { c, W, H, p, R } = g;
+  const n = Math.round(30 + g.dens * 90), top = 0, bottom = H, pitch = (bottom - top) / n;
+  const left = 0, maxL = W, segs = 7;
+  const levels = Array.from({ length: segs + 1 }, () => 0.25 + R() * 0.75);
+  const jit = Array.from({ length: n }, () => R());
+  c.fillStyle = g.ink(g.ghost * 0.5);
+  c.fillRect(left, top, maxL, bottom - top);
+  for (let i = 0; i < n; i++) {
+    const s = (i / n) * segs, k = Math.floor(s), f = s - k;
+    const step = lerp(levels[k], levels[k + 1], f > 0.8 ? (f - 0.8) * 5 : 0);
+    const v = clamp(step + 0.12 * Math.sin(TAU * (p * 2) - i * 0.12) + (jit[i] - 0.5) * 0.06, 0.03, 1);
+    const y = top + i * pitch;
+    c.fillStyle = g.paper(1);
+    c.fillRect(left, y + pitch * 0.62, maxL, pitch * 0.38 + 0.01);
+    c.fillStyle = g.ink(1);
+    c.fillRect(left, y, maxL * v, pitch * 0.62);
+    if (pitch > 6 || i % 5 === 0) {
+      c.fillStyle = g.paper(1);
+      mono(g, i + 1, 6, y + pitch * 0.31, clamp(pitch * 0.8, 5, 9));
+    }
+  }
+  c.fillStyle = g.ink(1);
+}
+
+// 04 · Wireframe — une surface de révolution en fil de fer ; une bande noire la balaie
+function drawWire(g) {
+  const { c, W, H, p, R } = g;
+  const shapes = [
+    (v) => 0.25 + 0.65 * v * v,                         // col étranglé
+    (v) => Math.sqrt(Math.max(0, 1 - v * v)) * 0.9,     // sphère
+    (v) => 0.18 + 0.7 * ((v + 1) / 2) ** 2.4,           // entonnoir
+  ];
+  const prof = shapes[Math.floor(R() * shapes.length)];
+  const m = Math.round(10 + g.dens * 26), n = Math.round(8 + g.dens * 22);
+  const rad = Math.min(W, H) * 0.42, cx = W / 2, cy = H / 2, tilt = 0.35 + 0.15 * Math.sin(TAU * p), rot = TAU * p * 0.5;
+  const V = (i, j) => {
+    const v = -1 + (2 * j) / n, th = (TAU * i) / m + rot, r = prof(v);
+    const [x, y, z] = rotX(r * Math.cos(th), v * 1.1, r * Math.sin(th), tilt);
+    return [cx + x * rad, cy + y * rad, z];
+  };
+  // la bande noire : quelques rangées de faces, qui montent sur la boucle
+  const band = mod(p * (n + 4), n + 4) - 2, bw = 1.5 + g.dens * 2;
+  for (let j = 0; j < n; j++) {
+    if (Math.abs(j + 0.5 - band) > bw) continue;
+    for (let i = 0; i < m; i++) {
+      const a = V(i, j), b = V(i + 1, j), d = V(i + 1, j + 1), e = V(i, j + 1);
+      c.fillStyle = g.ink((a[2] + d[2]) / 2 >= 0 ? 1 : g.ghost);
+      c.beginPath();
+      c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.lineTo(e[0], e[1]);
+      c.closePath();
+      c.fill();
+    }
+  }
+  c.lineWidth = g.lw * 0.8;
+  for (let i = 0; i < m; i++) strokeDepth(g, Array.from({ length: n + 1 }, (_, j) => V(i, j)), false);
+  for (let j = 0; j <= n; j++) strokeDepth(g, Array.from({ length: m }, (_, i) => V(i, j)), true);
+  // l'axe, ses graduations et ses deux extrémités nommées
+  const ax = [cx, cy - 1.1 * rad * Math.cos(tilt)], bx = [cx, cy + 1.1 * rad * Math.cos(tilt)];
+  c.strokeStyle = g.ink(1);
+  c.lineWidth = g.lw * 0.6;
+  c.setLineDash([6, 3]);
+  line(c, ax[0], ax[1] - 30, bx[0], bx[1] + 30);
+  c.setLineDash([]);
+  for (let j = 0; j <= n; j += 2) {
+    const y = lerp(ax[1], bx[1], j / n);
+    line(c, cx - 4, y, cx + 4, y);
+  }
+  c.fillStyle = g.ink(1);
+  mono(g, g.labels[0] ?? "A", ax[0] + 8, ax[1] - 30, 9);
+  mono(g, g.labels[1] ?? "B", bx[0] + 8, bx[1] + 30, 9);
+  mono(g, `θ ${Math.round(mod(rot, TAU) * 57.3)}°`, W * 0.08, H * 0.5, 9);
+}
+
+// 05 · Flow — des lignes de courant dans un champ de vecteurs qui respire, à fond perdu
+function drawFlow(g) {
+  const { c, W, H, p, R } = g, m = -12, a = TAU * p;
+  const f1 = 0.004 + R() * 0.005, f2 = 0.004 + R() * 0.005, ph = R() * TAU;
+  const field = (x, y) => Math.sin(x * f1 + Math.sin(y * f2 + a) * 1.8 + ph) * 2.4 + Math.cos(y * f1 * 0.8 - a) * 1.3;
+  const step = 30 - g.dens * 18, len = 18 + Math.round(g.dens * 14);
+  const path = new Path2D(), dots = new Path2D();
+  for (let y = m; y <= H - m; y += step) for (let x = m; x <= W - m; x += step) {
+    let px = x + (R() - 0.5) * step * 0.7, py = y + (R() - 0.5) * step * 0.7;
+    path.moveTo(px, py);
+    for (let k = 0; k < len; k++) {
+      const ang = field(px, py);
+      const nx = px + Math.cos(ang) * 3, ny = py + Math.sin(ang) * 3;
+      if (nx < m || nx > W - m || ny < m || ny > H - m) break;
+      px = nx; py = ny;
+      path.lineTo(px, py);
+    }
+    dots.moveTo(px + 1.4, py);
+    dots.arc(px, py, 1.4, 0, TAU);
+  }
+  c.lineWidth = g.lw * 0.6;
+  c.stroke(path);
+  c.fill(dots);
+}
+
+// 06 · Lattice — un problème à trois corps : trois masses égales sur l'orbite en huit (Chenciner–Montgomery, 2000),
+// une solution exactement périodique, donc une boucle parfaite ; la grille se creuse en puits de gravité autour de chaque corps
+// L'orbite est intégrée une fois (Runge-Kutta 4, G = m = 1), sur une période, en table ; les trois corps suivent
+// la même courbe, décalés d'un tiers de période (une « chorégraphie »)
+const EIGHT = (() => {
+  const T = 6.32591398, N = 1440, sub = 12, h = T / (N * sub);
+  // positions et vitesses initiales de la solution en huit
+  let s = [-0.97000436, 0.24308753, 0.97000436, -0.24308753, 0, 0,
+    0.466203685, 0.43236573, 0.466203685, 0.43236573, -0.93240737, -0.86473146];
+  const deriv = (y) => {
+    const a = [0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      if (i === j) continue;
+      const dx = y[2 * j] - y[2 * i], dy = y[2 * j + 1] - y[2 * i + 1], r3 = Math.pow(dx * dx + dy * dy, 1.5);
+      a[2 * i] += dx / r3;
+      a[2 * i + 1] += dy / r3;
+    }
+    return y.slice(6).concat(a);
+  };
+  const add = (y, k, f) => y.map((v, i) => v + k[i] * f);
+  const path = [];
+  for (let n = 0; n < N; n++) {
+    path.push([s[0], s[1]]);   // le corps 1 ; les deux autres sont le même tracé, décalé
+    for (let k = 0; k < sub; k++) {
+      const k1 = deriv(s), k2 = deriv(add(s, k1, h / 2)), k3 = deriv(add(s, k2, h / 2)), k4 = deriv(add(s, k3, h));
+      s = s.map((v, i) => v + (h / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+    }
+  }
+  return { N, path };
+})();
+// la position sur l'orbite à la phase q (0–1), interpolée entre deux points de la table
+function eightAt(q) {
+  const f = mod(q, 1) * EIGHT.N, i = Math.floor(f), k = f - i;
+  const a = EIGHT.path[i], b = EIGHT.path[(i + 1) % EIGHT.N];
+  return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+}
+function drawLattice(g) {
+  const { c, W, H, p, R } = g;
+  // le huit couché dans le sens long de la page, un peu incliné selon la variante (Shuffle)
+  const rot = (H > W ? Math.PI / 2 : 0) + (R() - 0.5) * 0.5;
+  const sc = (Math.max(W, H) * 0.34) / 1.08, cr = Math.cos(rot), sr = Math.sin(rot);
+  const toPage = ([x, y]) => [W / 2 + (x * cr - y * sr) * sc, H / 2 + (x * sr + y * cr) * sc];
+  const bodies = [0, 1, 2].map((i) => toPage(eightAt(p + i / 3)));
+  // le puits : chaque point de la grille est tiré vers chaque corps, au plus fort à la distance s, en 1/r au loin
+  const well = 90, depth = 42;   // 2 × depth / well < 1 : aucune ligne ne passe par-dessus le corps
+  const warp = (x, y) => {
+    let dx = 0, dy = 0;
+    for (const [bx, by] of bodies) {
+      const ex = bx - x, ey = by - y, r2 = ex * ex + ey * ey, pull = (2 * depth * well) / (r2 + well * well);
+      dx += ex * pull;
+      dy += ey * pull;
+    }
+    return [x + dx, y + dy];
+  };
+  const sp = 30 - g.dens * 18, st = 4, m = -2 * sp;
+  const grid = new Path2D();
+  for (let y = m; y <= H - m + 0.1; y += sp) for (let x = m; x <= W - m + 0.1; x += st) {
+    const [wx, wy] = warp(x, y);
+    x === m ? grid.moveTo(wx, wy) : grid.lineTo(wx, wy);
+  }
+  for (let x = m; x <= W - m + 0.1; x += sp) for (let y = m; y <= H - m + 0.1; y += st) {
+    const [wx, wy] = warp(x, y);
+    y === m ? grid.moveTo(wx, wy) : grid.lineTo(wx, wy);
+  }
+  c.lineWidth = g.lw * 0.6;
+  c.strokeStyle = g.ink(1);
+  c.stroke(grid);
+  // l'orbite entière, en pointillés fantômes
+  const orbit = new Path2D();
+  for (let n = 0; n <= 240; n++) { const [x, y] = toPage(eightAt(n / 240)); n ? orbit.lineTo(x, y) : orbit.moveTo(x, y); }
+  c.setLineDash([2, 4]);
+  c.strokeStyle = g.ink(g.ghost + 0.2);
+  c.lineWidth = g.lw * 0.8;
+  c.stroke(orbit);
+  c.setLineDash([]);
+  // la traîne de chaque corps : le dernier douzième de période, de plus en plus épaisse
+  const trail = 1 / 12, steps = 40;
+  c.strokeStyle = g.ink(1);
+  c.lineCap = "round";
+  bodies.forEach((_, i) => {
+    let prev = toPage(eightAt(p + i / 3 - trail));
+    for (let k = 1; k <= steps; k++) {
+      const cur = toPage(eightAt(p + i / 3 - trail * (1 - k / steps)));
+      c.lineWidth = g.lw * (0.4 + 2.2 * (k / steps));
+      c.beginPath(); c.moveTo(prev[0], prev[1]); c.lineTo(cur[0], cur[1]); c.stroke();
+      prev = cur;
+    }
+  });
+  // les corps, sur une réserve de papier, et leur nom
+  bodies.forEach(([x, y], i) => {
+    c.fillStyle = g.paper(1);
+    disc(c, x, y, 8);
+    c.fillStyle = g.ink(1);
+    disc(c, x, y, 5);
+    c.lineWidth = g.lw * 0.6;
+    ring(c, x, y, 11);
+    mono(g, `M${i + 1}`, x + 15, y - 12, 8);
+  });
+  // la légende, sur une réserve de papier comme les notes du Char plot
+  [`Three-body problem — figure-eight orbit`, `T = 6.3259 — t = ${(p * 6.32591398).toFixed(3)}`].forEach((l, i) => {
+    const y = H - 40 + i * 16;
+    c.fillStyle = g.paper(1);
+    font(c, MONO, 9);
+    c.fillRect(24 - 4, y - 8, c.measureText(l.toUpperCase()).width + 8, 16);
+    c.fillStyle = g.ink(1);
+    mono(g, l, 24, y, 9);
+  });
+}
+
+// 07 · Glyphs (Char plot × Flow) — le champ de vecteurs écrit en caractères : - \ | /, des pavés pleins aux crêtes
+function drawGlyphs(g) {
+  const { c, W, H, p, R } = g, a = TAU * p;
+  const f1 = 0.004 + R() * 0.005, f2 = 0.004 + R() * 0.005, ph = R() * TAU, ph2 = R() * TAU;
+  const field = (x, y) => Math.sin(x * f1 + Math.sin(y * f2 + a) * 1.8 + ph) * 2.4 + Math.cos(y * f1 * 0.8 - a) * 1.3;
+  const cs = lerp(24, 10, g.dens), cols = Math.ceil(W / cs), rows = Math.ceil(H / cs);
+  const DIR = ["-", "\\", "|", "/"];
+  font(c, MONO, cs * 1.35);
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  const blocks = new Path2D();
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const x = (i + 0.5) * cs, y = (j + 0.5) * cs;
+    const mag = 0.5 + 0.5 * Math.sin(x * f2 * 1.3 - y * f1 + a + ph2) * Math.cos(y * f2 * 0.6 + x * f1 * 0.4 - a);
+    if (mag > 0.9) blocks.rect(i * cs + 0.5, j * cs + 0.5, cs - 1, cs - 1);
+    else if (mag < 0.14) c.fillRect(x - 0.8, y - 0.8, 1.6, 1.6);
+    else c.fillText(DIR[Math.round(mod(field(x, y), Math.PI) / (Math.PI / 4)) % 4], x, y);
+  }
+  c.fill(blocks);
+}
+
+// ══ Liens : d'autres systèmes de connexion, dans la langue de Network ══
+const labelOf = (g, i) => g.labels[i % g.labels.length] ?? `N${i}`;
+
+// 08 · Chord — les nœuds en cercle, des cordes par le centre ; chaque nœud prend la parole à son tour
+function drawChord(g) {
+  const { c, W, H, p, R } = g, a = TAU * p;
+  const N = Math.round(10 + g.dens * 22), r = Math.min(W, H) * 0.47, cx = W / 2, cy = H / 2;
+  const rot = 0.15 * Math.sin(a);
+  const P = Array.from({ length: N }, (_, i) => { const t = (TAU * i) / N + rot - Math.PI / 2; return [cx + Math.cos(t) * r, cy + Math.sin(t) * r]; });
+  const edges = [];
+  for (let k = 0; k < N * 2; k++) edges.push([Math.floor(R() * N), Math.floor(R() * N)]);
+  const act = Math.floor(p * N);
+  c.lineWidth = g.lw * 0.6;
+  c.setLineDash([2, 5]);
+  c.strokeStyle = g.ink(g.ghost);
+  ring(c, cx, cy, r * 1.12);
+  c.setLineDash([]);
+  const weak = new Path2D(), strong = new Path2D();
+  for (const [i, j] of edges) {
+    if (i === j) continue;
+    const path = i === act || j === act ? strong : weak;
+    path.moveTo(...P[i]);
+    path.quadraticCurveTo(cx, cy, ...P[j]);
+  }
+  c.lineWidth = g.lw * 0.8;
+  c.strokeStyle = g.ink(g.ghost + 0.15);
+  c.stroke(weak);
+  c.lineWidth = g.lw * 3.5;
+  c.strokeStyle = g.ink(1);
+  c.stroke(strong);
+  P.forEach(([x, y], i) => {
+    if (i === act) { c.lineWidth = g.lw; ring(c, x, y, 16); }
+    pill(g, labelOf(g, i), x, y, 8);
+  });
+}
+
+// 09 · Sankey — des flux en bandes transparentes entre trois colonnes ; les débits respirent
+function drawSankey(g) {
+  const { c, W, H, p, R } = g, a = TAU * p;
+  const counts = [3 + Math.floor(R() * 3), 3 + Math.floor(R() * 4), 3 + Math.floor(R() * 4)];
+  const flows = [];
+  for (let k = 0; k < 2; k++) for (let i = 0; i < counts[k]; i++) {
+    const m = 1 + Math.floor(R() * 3);
+    for (let t = 0; t < m; t++) flows.push({ k, i, j: Math.floor(R() * counts[k + 1]), base: 0.3 + R(), f: 1 + Math.floor(R() * 2), ph: R() * TAU });
+  }
+  // chaque nœud de la colonne du milieu doit recevoir quelque chose
+  for (let j = 0; j < counts[1]; j++) if (!flows.some((fl) => fl.k === 0 && fl.j === j)) flows.push({ k: 0, i: j % counts[0], j, base: 0.3 + R(), f: 1, ph: R() * TAU });
+  for (const fl of flows) fl.v = fl.base * (1 + 0.5 * Math.sin(fl.f * a + fl.ph));
+  const bw = 16, gap = 10, xs = [0, W / 2 - bw / 2, W - bw];
+  const size = counts.map((n, k) => Array.from({ length: n }, (_, i) => {
+    const out = flows.filter((fl) => fl.k === k && fl.i === i).reduce((s, fl) => s + fl.v, 0);
+    const inn = flows.filter((fl) => fl.k === k - 1 && fl.j === i).reduce((s, fl) => s + fl.v, 0);
+    return Math.max(out, inn, 0.05);
+  }));
+  const scale = size.map((col) => (H - gap * (col.length - 1)) / col.reduce((s, v) => s + v, 0));
+  const tops = size.map((col, k) => { let y = 0; return col.map((v) => { const t = y; y += v * scale[k] + gap; return t; }); });
+  const outOff = size.map((col) => col.map(() => 0)), inOff = size.map((col) => col.map(() => 0));
+  const sorted = [...flows].sort((A, B) => A.k - B.k || A.i - B.i || A.j - B.j);
+  c.lineWidth = g.lw * 0.5;
+  for (const fl of sorted) {
+    const { k, i, j } = fl;
+    const ys0 = tops[k][i] + outOff[k][i], ys1 = ys0 + fl.v * scale[k];
+    const yt0 = tops[k + 1][j] + inOff[k + 1][j], yt1 = yt0 + fl.v * scale[k + 1];
+    outOff[k][i] += fl.v * scale[k];
+    inOff[k + 1][j] += fl.v * scale[k + 1];
+    const x0 = xs[k] + bw, x1 = xs[k + 1], mx = (x0 + x1) / 2;
+    c.beginPath();
+    c.moveTo(x0, ys0);
+    c.bezierCurveTo(mx, ys0, mx, yt0, x1, yt0);
+    c.lineTo(x1, yt1);
+    c.bezierCurveTo(mx, yt1, mx, ys1, x0, ys1);
+    c.closePath();
+    c.fillStyle = g.ink(0.08 + g.ghost * 0.3);
+    c.fill();
+    c.stroke();
+  }
+  c.fillStyle = g.ink(1);
+  let n = 0;
+  size.forEach((col, k) => col.forEach((v, i) => {
+    const y = tops[k][i], h = v * scale[k];
+    c.fillRect(xs[k], y, bw, h);
+    const tx = k === 2 ? xs[k] - 6 : xs[k] + bw + 6;
+    mono(g, `${labelOf(g, n++)} ${v.toFixed(2)}`, tx, y + Math.min(h / 2, 10), 7, k === 2 ? "right" : "left");
+  }));
+}
+
+const COMPS = {
+  network: drawNetwork, plot: drawPlot, bars: drawBars, wire: drawWire, flow: drawFlow, lattice: drawLattice,
+  glyphs: drawGlyphs,
+  chord: drawChord, sankey: drawSankey,
+};
+
+// ── Grain d'impression : une texture de bruit, posée par-dessus ──
+const grainTile = (() => {
+  const t = document.createElement("canvas");
+  t.width = t.height = 256;
+  const c = t.getContext("2d"), d = c.createImageData(256, 256), r = rng(7);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const v = r() < 0.5 ? 0 : 255;
+    d.data[i] = d.data[i + 1] = d.data[i + 2] = v;
+    d.data[i + 3] = Math.floor(r() * 90);
+  }
+  c.putImageData(d, 0, 0);
+  return t;
+})();
+
+// ── Une image W × H px au temps t (s) ──
+function textState() {
+  const labels = $("labelsInput").value.split(",").map((s) => s.trim()).filter(Boolean);
+  return {
+    labels: labels.length ? labels : ["A", "B"],
+    notes: $("notesInput").value.split("\n").map((s) => s.trim()).filter(Boolean),
+  };
+}
+function compose(c, Wpx, Hpx, t) {
+  const u = Wpx / sceneW, T = loopLength();
+  const inv = $("invertCheck").checked;
+  const inkRGB = inv ? "255,255,255" : "0,0,0", paperRGB = inv ? "0,0,0" : "255,255,255";
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalAlpha = 1;
+  c.fillStyle = `rgb(${paperRGB})`;
+  c.fillRect(0, 0, Wpx, Hpx);
+  c.setTransform(u, 0, 0, u, 0, 0);
+  const comp = $("compSelect").value;
+  const g = {
+    c, W: sceneW, H: sceneH, p: mod(t / T, 1),
+    lw: num("lineSlider"), dens: num("densitySlider"), ghost: num("ghostSlider"),
+    ink: (a) => `rgba(${inkRGB},${clamp(a, 0, 1)})`, paper: (a) => `rgba(${paperRGB},${clamp(a, 0, 1)})`,
+    R: rng(seed * 7919 + Object.keys(COMPS).indexOf(comp) * 104729),
+    ...textState(),
+  };
+  c.lineJoin = "round";
+  c.fillStyle = g.ink(1);
+  c.strokeStyle = g.ink(1);
+  COMPS[comp](g);
+  c.setLineDash([]);
+  const grain = num("grainSlider");
+  if (grain > 0) {
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = grain;
+    c.fillStyle = c.createPattern(grainTile, "repeat");
+    c.fillRect(0, 0, Wpx, Hpx);
+    c.globalAlpha = 1;
+  }
+}
+
+// ── Lecteur : une horloge commune aux deux modes (comme Card ring) ──
+// Image : la boucle naturelle (12 s à la vitesse 1), export PNG de l'instant affiché.
+// Vidéo : une boucle de 5, 10 ou 15 s ; le mouvement est légèrement accéléré ou ralenti pour qu'un nombre
+// entier de boucles y tienne, si bien que le MP4 se raccorde.
+const loopLength = () => BASE_LOOP / num("speedSlider");
+const sceneCtx = scene.getContext("2d");
+const durationSelect = $("durationSelect");
+const modeButtons = Array.from(document.querySelectorAll("#modeSwitch button"));
+const transportButtons = Array.from(document.querySelectorAll("#transport button"));
+let motionMode = false, motionPlaying = true, motionTime = 0, dirty = true, exporting = false;
+const clipLength = () => (motionMode ? Number(durationSelect.value) : loopLength());
+function animTime(s) {
+  if (!motionMode) return s;
+  const T = loopLength(), D = clipLength();
+  return (s * Math.max(1, Math.round(D / T)) * T) / D;
+}
+const mp4Label = () => `Export MP4 (${durationSelect.value} s)`;
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  return `${m}:${(seconds - m * 60).toFixed(2).padStart(5, "0")}`;
+}
+let last = performance.now();
+function loop(nowMs) {
+  const dt = Math.min(0.1, Math.max(0, (nowMs - last) / 1000));
+  last = nowMs;
+  if (!exporting) {
+    if (motionPlaying) motionTime = mod(motionTime + dt, clipLength());
+    else motionTime = mod(motionTime, clipLength());
+    if (motionPlaying || dirty) {
+      compose(sceneCtx, scene.width, scene.height, animTime(motionTime));
+      dirty = false;
+    }
+    $("motionTimeLabel").textContent = `${formatTime(motionTime)} / ${formatTime(clipLength())}`;
+  }
+  requestAnimationFrame(loop);
+}
+function setMode(mode) {
+  motionMode = mode === "video";
+  modeButtons.forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode)));
+  $("exportMp4Btn").hidden = !motionMode;
+  $("durationRow").hidden = !motionMode;
+  $("exportBtn").hidden = motionMode;
+  motionTime = 0;
+  setMotionPlaying(true);
+}
+function setMotionPlaying(playing) {
+  motionPlaying = playing;
+  dirty = true;
+  transportButtons.forEach((btn) => {
+    const action = btn.dataset.action;
+    btn.classList.toggle("active", (action === "play" && playing) || (action === "pause" && !playing));
+  });
+}
+modeButtons.forEach((btn) => btn.addEventListener("click", () => setMode(btn.dataset.mode)));
+const FRAME = 1 / FPS;
+transportButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    switch (btn.dataset.action) {
+      case "start": motionTime = 0; break;
+      case "prev": setMotionPlaying(false); motionTime = mod(motionTime - FRAME, clipLength()); break;
+      case "pause": setMotionPlaying(false); break;
+      case "play": setMotionPlaying(true); break;
+      case "next": setMotionPlaying(false); motionTime = mod(motionTime + FRAME, clipLength()); break;
+    }
+    dirty = true;
+  });
+});
+durationSelect.addEventListener("change", () => {
+  motionTime = 0;
+  dirty = true;
+  $("exportMp4Btn").textContent = mp4Label();
+});
+
+// ── Contrôles ──
+const showSeed = () => { $("seedInfo").textContent = `Variant ${String(seed).padStart(4, "0")}`; };
+for (const el of panelFields) {
+  el.addEventListener("input", () => { dirty = true; });
+  el.addEventListener("change", () => { dirty = true; });
+}
+const shuffle = () => { seed = 1 + Math.floor(Math.random() * 9999); showSeed(); dirty = true; };
+$("shuffleBtn").addEventListener("click", shuffle);
+formatButtons.forEach((btn) => btn.addEventListener("click", () => applyFormat(btn.dataset.format)));
+window.addEventListener("resize", resizeScene);
+const togglePanel = () => { document.body.classList.toggle("panel-hidden"); resizeScene(); };
+const toggleFullscreen = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen?.();
+};
+$("fullscreenBtn").addEventListener("click", toggleFullscreen);
+$("hidePanelBtn").addEventListener("click", togglePanel);
+window.addEventListener("keydown", (e) => {
+  if (e.target.closest?.("input, textarea, select") || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "h") togglePanel();
+  else if (k === "f") toggleFullscreen();
+  else if (k === "s") shuffle();
+  else if (e.code === "Space") { e.preventDefault(); setMotionPlaying(!motionPlaying); }
+});
+// le panneau ne montre que les réglages qui jouent sur le dessin choisi (data-comps : les dessins où ils servent)
+function showCompControls() {
+  const comp = $("compSelect").value;
+  for (const el of document.querySelectorAll("#panel [data-comps]")) el.hidden = !el.dataset.comps.split(" ").includes(comp);
+}
+$("compSelect").addEventListener("change", showCompControls);
+$("compSelect").addEventListener("input", showCompControls);
+$("resetBtn").addEventListener("click", () => {
+  resetFields();
+  showCompControls();
+  showSeed();
+  applyFormat(DEFAULT_FORMAT);
+});
+const privacyDialog = $("privacyDialog");
+$("privacyBtn").addEventListener("click", () => privacyDialog.showModal());
+
+// ── Export PNG : l'instant affiché, recalculé à la taille réelle du format ──
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function renderFull(t) {
+  const { w, h } = FORMATS[currentFormat];
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  compose(canvas.getContext("2d"), w, h, t);
+  return canvas;
+}
+const fileBase = () => `technical-draw-${$("compSelect").value}-${currentFormat}`;
+$("exportBtn").addEventListener("click", () => {
+  const { w, h } = FORMATS[currentFormat];
+  renderFull(animTime(motionTime)).toBlob((blob) => downloadBlob(blob, `${fileBase()}-${w}x${h}.png`), "image/png");
+});
+
+// ── Export MP4 : la boucle vidéo (5, 10 ou 15 s), image par image à son temps exact ──
+// Firefox donne une description avcC fautive (l'en-tête de NAL des SPS / PPS en double) :
+// on la reconstruit depuis les SPS / PPS de l'image clé (comme dans Card ring)
+function fixAvcDescription(chunk, meta) {
+  if (!meta?.decoderConfig) return meta;
+  const data = new Uint8Array(chunk.byteLength);
+  chunk.copyTo(data);
+  const view = new DataView(data.buffer);
+  const sps = [], pps = [];
+  for (let p = 0; p + 4 <= data.length; ) {
+    const len = view.getUint32(p);
+    if (len === 0 || p + 4 + len > data.length) break;
+    const nal = data.subarray(p + 4, p + 4 + len);
+    if ((nal[0] & 31) === 7) sps.push(nal);
+    if ((nal[0] & 31) === 8) pps.push(nal);
+    p += 4 + len;
+  }
+  if (!sps.length || !pps.length) return meta;
+  const bytes = [1, sps[0][1], sps[0][2], sps[0][3], 0xff, 0xe0 | sps.length];
+  for (const nal of sps) bytes.push(nal.length >> 8, nal.length & 255, ...nal);
+  bytes.push(pps.length);
+  for (const nal of pps) bytes.push(nal.length >> 8, nal.length & 255, ...nal);
+  return { ...meta, decoderConfig: { ...meta.decoderConfig, description: new Uint8Array(bytes) } };
+}
+const exportMp4Btn = $("exportMp4Btn");
+async function exportMP4() {
+  if (!("VideoEncoder" in window)) throw new Error("this browser can't encode video (use Chrome or Edge).");
+  exportMp4Btn.disabled = true;
+  exportMp4Btn.textContent = "Export… 0 %";
+  const { Muxer, ArrayBufferTarget } = await import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/+esm");
+  const { w, h } = FORMATS[currentFormat];
+  // H.264 Baseline, niveau 5.1 (jusqu'au A4 1240×1754), sans images B
+  const config = { codec: "avc1.42e033", width: w, height: h, bitrate: 12_000_000, framerate: FPS, avc: { format: "avc" } };
+  const { supported } = await VideoEncoder.isConfigSupported(config);
+  if (!supported) throw new Error(`H.264 encoding at ${w}×${h} isn't supported by this browser.`);
+  const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: "avc", width: w, height: h, frameRate: FPS }, fastStart: "in-memory" });
+  let encodeError = null;
+  const encoder = new VideoEncoder({
+    output: (chunk, meta) => muxer.addVideoChunk(chunk, fixAvcDescription(chunk, meta)),
+    error: (e) => { encodeError = e; },
+  });
+  encoder.configure(config);
+  exporting = true;
+  const D = clipLength(), total = Math.round(D * FPS), frameDuration = 1e6 / FPS;
+  for (let i = 0; i < total; i++) {
+    if (encodeError) throw encodeError;
+    const canvas = renderFull(animTime(i / FPS));
+    const vf = new VideoFrame(canvas, { timestamp: i * frameDuration, duration: frameDuration });
+    encoder.encode(vf, { keyFrame: i % FPS === 0 });
+    vf.close();
+    while (encoder.encodeQueueSize > 4) await new Promise((r) => setTimeout(r, 0));
+    exportMp4Btn.textContent = `Export… ${Math.round(((i + 1) / total) * 100)} %`;
+    if (i % 5 === 0) await new Promise((r) => setTimeout(r, 0));
+  }
+  await encoder.flush();
+  if (encodeError) throw encodeError;
+  encoder.close();
+  muxer.finalize();
+  downloadBlob(new Blob([muxer.target.buffer], { type: "video/mp4" }), `${fileBase()}-${w}x${h}-${D}s.mp4`);
+}
+exportMp4Btn.addEventListener("click", () => {
+  exportMP4().catch((err) => {
+    console.error(err);
+    alert("MP4 export failed: " + err.message);
+  }).finally(() => {
+    exporting = false;
+    exportMp4Btn.disabled = false;
+    exportMp4Btn.textContent = mp4Label();
+    dirty = true;
+  });
+});
+
+showSeed();
+applyFormat(currentFormat);
+showCompControls();
+setMode("image");
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

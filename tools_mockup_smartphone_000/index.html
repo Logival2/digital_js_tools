@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Mockup</title>
+<title>Mockup smartphone</title>
 <!-- Mockup : une image ou une vidéo posée dans l'écran d'un téléphone photographié.
      Repart de Mirror effect (import, formats, aperçu) et de Montage (vidéo, lecteur, export MP4). -->
 <!-- interface commune des outils (verre, typo, sliders), puis la mise en page propre à l'outil -->
@@ -18,7 +18,7 @@
 
   <header id="panelHead">
     <p class="eyebrow"><a class="badge backLink" href="../" title="Back to all tools">← Digital tools</a></p>
-    <h1 class="toolTitle">Mockup</h1>
+    <h1 class="toolTitle">Mockup smartphone</h1>
   </header>
 
   <!-- Écran : le fichier importé (image ou vidéo), son cadrage -->
@@ -29,13 +29,6 @@
     </div>
     <input id="fileInput" type="file" accept="image/*,video/*,.mp4,.m4v,.mov,.webm,.mkv,.ogv" hidden />
     <p class="hint" id="fileInfo" hidden></p>
-    <div class="row">
-      <label for="fitSelect">Fit</label>
-      <select id="fitSelect" class="asPills">
-        <option value="cover" selected>Cover</option>
-        <option value="contain">Contain</option>
-      </select>
-    </div>
     <div class="row"><label for="zoomSlider" title="Size of the file inside the screen">Zoom</label><input id="zoomSlider" type="range" min="0.5" max="4" step="0.01" value="1" /></div>
     <div class="row"><label for="posXSlider" title="-1 = left of the file, 1 = right (or drag on the photo)">Position X</label><input id="posXSlider" type="range" min="-1" max="1" step="0.001" value="0" /></div>
     <div class="row" id="posYRow"><label for="posYSlider" title="-1 = top of the file, 1 = bottom (or drag, or the mouse wheel on the photo)">Position Y</label><input id="posYSlider" type="range" min="-1" max="1" step="0.001" value="-1" /></div>
@@ -277,7 +270,7 @@ function screenRect(L) {
 function contentBox(Rw, Rh) {
   const { w, h } = content;
   if (!w || !h) return { cw: 0, ch: 0 };
-  const fit = $("fitSelect").value === "cover" ? Math.max(Rw / w, Rh / h) : Math.min(Rw / w, Rh / h);
+  const fit = Math.max(Rw / w, Rh / h);
   const k = fit * num("zoomSlider");
   return { cw: w * k, ch: h * k };
 }

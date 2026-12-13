@@ -1,0 +1,29 @@
+/* Edition — mise en page propre à l'outil (reprise de Mockup).
+   Couleurs, typo, panneaux et contrôles : ../ui/ui_001.css */
+
+#main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* on attrape la scène pour tourner autour du livre */
+#scene {
+  display: block;
+  flex: none;
+  cursor: grab;
+  touch-action: none;
+}
+#scene.dragging { cursor: grabbing; }
+body.panel-hidden #panel { display: none; }
+
+.rpBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--dash);
+}
+/* des images glissées sur la scène */
+#main.over #scene { outline: 2px dashed var(--text); outline-offset: 6px; }

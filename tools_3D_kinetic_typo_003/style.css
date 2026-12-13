@@ -25,6 +25,7 @@
 }
 #view { cursor: grab; touch-action: none; }
 #view.dragging { cursor: grabbing; }
+#view.flat { cursor: default; }
 
 /* Les effets : trois par rangée */
 #effectSelect + .pills {
@@ -43,3 +44,7 @@
 #panel #customColorsBtn[aria-pressed="true"] { background: var(--ink); }
 #customColors { margin-top: 8px; }
 #customColors .btnRow { margin-top: 8px; }
+
+/* Cells : pas de champ de texte, pas de 3D */
+.textOnly[hidden],
+.only3d[hidden] { display: none !important; }

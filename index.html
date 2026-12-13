@@ -92,6 +92,12 @@
     object-fit: cover;
     will-change: transform, filter;
   }
+  .vitrine .paper .face.blank {
+    box-sizing: border-box;
+    display: flex; align-items: center; justify-content: center;
+    background: #fff; border: 1px solid var(--rule);
+    font-family: var(--mono); font-size: var(--fs-mono); text-transform: uppercase; color: var(--mute);
+  }
   .vitrine .shot img {
     display: block; width: 100%; height: 100%; object-fit: cover;
     background: #fff;
@@ -231,31 +237,39 @@
 // Mêmes listes que index.html (à garder en phase) : dossier, nom, description, aperçu ; lien = adresse externe.
 const SECTIONS = [
   ["Experimental tools", [
-    { dossier: "tools_Matrice_images_002", video: "apercu/video/tools_Matrice_images_002.mp4", nom: "Image matrice", desc: "An image viewer in WebGL: your images as an endless 2D index, a 3D sphere, a 3D space, or pinned over the Mont Blanc massif.", apercu: "apercu/tools_Matrice_images_002.png" },
     { dossier: "tools_flyer_001", nom: "Type flyer", desc: "Typographic flyer: a title stretched from margin to margin, a middle line and a footer, one font per block. Flat, metal plate, sunburnt skin or glossy black, PNG export.", apercu: "apercu/tools_flyer_001.png" },
     { dossier: "tools_mirror_effect_001", video: "apercu/video/tools_mirror_effect_001.mp4", nom: "Mirror effect", desc: "Text or image cut into strips or a grid, each piece shifted further from the centre: echoes, mirrored strips, motion, PNG export.", apercu: "apercu/tools_mirror_effect_001.png" },
     { dossier: "tools_DA_cercle_002", video: "apercu/video/tools_DA_cercle_002.mp4", nom: "Card ring", desc: "Nordway poster: title, gradient and a spinning ring of cards, driven by your hand through the webcam.", apercu: "apercu/tools_DA_cercle_002.png" },
-    { dossier: "tools_vibe_002", video: "apercu/video/tools_vibe_002.mp4", nom: "Organic type", desc: "The text is the seed: an organic matter grows around the letters.", apercu: "apercu/tools_vibe_002.png" },
     { dossier: "tools_3D_kinetic_typo_003", video: "apercu/video/tools_3D_kinetic_typo_003.mp4", nom: "3D kinetic type", desc: "Your text as a poster that moves in 3D: a field of rising blocks, a grid that repeats to the horizon or a turning drum, in two languages. PNG and MP4 export.", apercu: "apercu/tools_3D_kinetic_typo_003.png" },
     { dossier: "tools_kinetic_v2_000", video: "apercu/video/tools_kinetic_v2_000.mp4", nom: "Cairn generator", desc: "A pile of split stones that turns in a perfect loop, blurred and grainy, with a type layer on top. Also bead rings and a floating peak.", apercu: "apercu/tools_kinetic_v2_000.png" },
-    { dossier: "tools_gradient_body_001", video: "apercu/video/tools_gradient_body_001.mp4", nom: "Gradient body", desc: "Full screen: the webcam cuts out your silhouette (MediaPipe), which leaves a grainy glacier-blue aura, with tags on the tracked blobs.", apercu: "apercu/tools_gradient_body_001.jpg" },
     { dossier: "tools_trame_000", nom: "Sign screen", desc: "Punctuation signs (| / \\ — .) set as a halftone screen: straw rows, vortex, galaxy of dotted arcs or waves, with density gradients and voids. PNG and SVG export.", apercu: "apercu/tools_trame_000.png" },
+    { dossier: "tools_technical_draw_000", nom: "Technical draw", desc: "Nine abstract technical drawings in motion, ink on paper: network, character plot, data bars, wireframe, flow, a three-body orbit warping a lattice, glyphs, chord and Sankey. PNG and MP4 export.", apercu: "apercu/tools_technical_draw_000.png" },
+  ]],
+  ["3D space", [
+    { dossier: "tools_Matrice_images_002", video: "apercu/video/tools_Matrice_images_002.mp4", nom: "Image matrice", desc: "An image viewer in WebGL: your images as an endless 2D index, a 3D sphere, a 3D space, or pinned over the Mont Blanc massif.", apercu: "apercu/tools_Matrice_images_002.png" },
     { dossier: "tools_latent_space_000", nom: "Latent space", desc: "An endless latent space to move through: blank cards for every possible image, sorted on a grid by the words that describe them, 3 of 12 dimensions at a time. Move with the buttons, the keyboard or both hands.", apercu: "apercu/tools_latent_space_000.png" },
   ]],
   ["Pipeline", [
     { dossier: "tools_heif_000", nom: "HEIF to JPEG", desc: "Converts iPhone HEIC / HEIF photos to JPEG in the browser, several at once, all exported in one ZIP.", apercu: "apercu/tools_heif_000.png" },
-    { dossier: "tools_montage_001", nom: "Montage", desc: "One video in the background, one in a central frame, in sync: PNG or MP4 export in Instagram formats.", apercu: "apercu/tools_montage_001.png" },
-    { dossier: "tools_mockup_000", nom: "Mockup", desc: "Your image or screen recording in the screen of a phone held in silhouette: framing, smooth or flick scroll for tall pages, PNG or MP4 export.", apercu: "apercu/tools_mockup_000.png" },
+    { dossier: "tools_mockup_smartphone_000", nom: "Mockup smartphone", desc: "Your image or screen recording in the screen of a phone held in silhouette: framing, smooth or flick scroll for tall pages, PNG or MP4 export.", apercu: "apercu/tools_mockup_smartphone_000.png" },
     { dossier: "tools_slides_000", nom: "Slides + live web", desc: "Your Figma slides exported as images, with live websites slipped between them: present full screen and use the tools for real during the talk.", apercu: "apercu/tools_slides_000.png" },
-    { dossier: "tools_favoris_001", nom: "Bookmarks → Resources", desc: "Drop your Firefox bookmarks export: two folders become ressources.json, sent to the repository for the Resources page.", apercu: "apercu/tools_favoris_001.png" },
+    { dossier: "tools_favoris_001", nom: "Bookmarks", desc: "Drop your Firefox bookmarks export: two folders become ressources.json, sent to the repository for the Resources page.", apercu: "apercu/tools_favoris_001.png" },
   ]],
   ["Brand guideline tools", [
     { lien: "https://logival2.github.io/nordway_digital_tools/", marque: true, dossier: "nordway_digital_tools", nom: "NORDWAY", desc: "Six of these tools set in the NORDWAY identity, and its brand library. The brand seal is the navigation, one point per tool.", apercu: "apercu/nordway.png" },
+    { dossier: "tools_charte_logo_000", nom: "Logo charter", desc: "Brand guideline plates for a logo, from its SVG: scale, clear space, variants, Bézier construction on a grid, colourways with WCAG contrast, and an A4 poster. PNG and MP4 export.", apercu: "apercu/tools_charte_logo_000.png" },
   ]],
-  // projet de recherche, dans son propre dépôt : un lien, comme NORDWAY ; le 3e élément nomme ce qu'on compte
+  // projet de recherche, dans son propre dépôt : un lien, comme NORDWAY ; le 3e élément nomme ce qu'on compte ; Gradient body y est rangé aussi
   ["Research", [
     { lien: "https://logival2.github.io/dome-webtools/", marque: true, dossier: "dome-webtools", nom: "Dome", desc: "Research tools for an immersive audiovisual piece: a jungle recording becomes a 3D spectrogram to travel through, then light that reveals a gaussian-splat forest.", apercu: "apercu/dome.png" },
+    { dossier: "tools_gradient_body_001", video: "apercu/video/tools_gradient_body_001.mp4", nom: "Gradient body", desc: "Full screen: the webcam cuts out your silhouette (MediaPipe), which leaves a grainy glacier-blue aura, with tags on the tracked blobs.", apercu: "apercu/tools_gradient_body_001.jpg" },
   ], "project"],
+  // outils retirés des rubriques : toujours en ligne, rangés en fin de sommaire
+  ["Archive", [
+    { dossier: "tools_vibe_002", video: "apercu/video/tools_vibe_002.mp4", nom: "Organic type", desc: "The text is the seed: an organic matter grows around the letters.", apercu: "apercu/tools_vibe_002.png" },
+    { dossier: "tools_montage_001", nom: "Montage", desc: "One video in the background, one in a central frame, in sync: PNG or MP4 export in Instagram formats.", apercu: "apercu/tools_montage_001.png" },
+    { dossier: "tools_mockup_edition_000", nom: "Mockup edition", desc: "Your pages bound into an A4 book in 3D, turning in a loop: paper, thickness and gutter, page-turn motion, camera and light. PNG export.", apercu: "apercu/tools_mockup_edition_000.png" },
+  ]],
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -273,7 +287,9 @@ for (const [title, items, kind = "brand"] of SECTIONS) {
   const tools = items.filter((t) => !t.marque).length;
   h2.innerHTML = "<span></span><span></span>";
   h2.firstChild.textContent = title;
-  h2.lastChild.textContent = tools ? `${tools} tools` : `${items.length} ${kind}`;
+  // les outils, et les liens comptés à part sauf les marques (« 1 project · 1 tool »)
+  const links = items.length - tools, plural = (n, w) => `${n} ${w}${n > 1 ? "s" : ""}`;
+  h2.lastChild.textContent = [kind !== "brand" && links ? plural(links, kind) : "", tools ? plural(tools, "tool") : ""].filter(Boolean).join(" · ") || plural(items.length, kind);
   const ol = document.createElement("ol");
   for (const t of items) {
     const li = document.createElement("li");
@@ -357,6 +373,14 @@ const faces = rows.map(([t]) => {
   el.className = "face";
   if (t.video) Object.assign(el, { src: t.video, poster: t.apercu, muted: true, loop: true, playsInline: true, preload: "metadata" });
   else Object.assign(el, { src: t.apercu, alt: "" });
+  // pas encore d'aperçu (image absente) : une carte blanche au nom de l'outil, à la même place dans le rouleau
+  el.addEventListener("error", () => {
+    const blank = document.createElement("div");
+    blank.className = "face blank";
+    blank.textContent = t.nom;
+    el.replaceWith(blank);
+    faces[faces.indexOf(el)] = blank;
+  }, { once: true });
   drum.append(el);
   return el;
 });

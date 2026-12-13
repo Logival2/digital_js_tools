@@ -1,0 +1,24 @@
+/* Technical draw — mise en page propre à l'outil.
+   Couleurs, typo, panneaux et contrôles : ../ui/ui_001.css */
+
+/* Zone principale : l'affiche au format choisi, à l'échelle de l'écran */
+#main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#scene {
+  display: block;
+  flex: none;
+}
+/* panneau caché (H) : l'affiche prend toute la place */
+body.panel-hidden #panel { display: none; }
+
+/* champs de texte du panneau : le même écart que dans la section */
+#textFields {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
