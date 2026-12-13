@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mirror effect</title>
+<!-- interface commune des outils (verre, typo, sliders), puis la mise en page propre à l'outil -->
+<link rel="stylesheet" href="../ui/ui_001.css" />
+<link rel="stylesheet" href="style.css" />
+<script defer src="../ui/ui_001.js"></script>
+</head>
+<body data-mobile="ok" data-layout="panels">
+
+<!-- Panneau latéral (paramètres) -->
+<aside id="panel">
+
+  <header id="panelHead">
+    <p class="eyebrow"><a class="badge backLink" href="../" title="Back to all tools">← Digital tools</a></p>
+    <h1 class="toolTitle">Mirror effect</h1>
+  </header>
+
+  <!-- Source : un texte (police au choix) ou une image importée, collée ou glissée sur l'affiche -->
+  <div class="section">
+    <h2>Source</h2>
+    <div class="row">
+      <label for="sourceSelect">Source</label>
+      <select id="sourceSelect" class="asPills">
+        <option value="text" selected>Text</option>
+        <option value="image">Image</option>
+      </select>
+    </div>
+    <div id="textControls">
+      <div class="row">
+        <label for="fontSelect">Font</label>
+        <select id="fontSelect"></select>
+      </div>
+      <textarea id="textInput" rows="2" maxlength="200" placeholder="Text, one line per row">NORD</textarea>
+      <div class="row"><label for="trackingSlider" title="Space between the letters, in em">Tracking</label><input id="trackingSlider" type="range" min="-0.2" max="0.6" step="0.005" value="0.035" /></div>
+    </div>
+    <div id="imageControls" hidden>
+      <div class="row">
+        <label for="fitSelect">Fit</label>
+        <select id="fitSelect" class="asPills">
+          <option value="cover" selected>Cover</option>
+          <option value="contain">Contain</option>
+        </select>
+      </div>
+      <div class="btnRow">
+        <button id="imageBtn" type="button">Import an image</button>
+      </div>
+      <input id="imageInput" type="file" accept="image/*" hidden />
+      <p class="hint" id="imageInfo">Or paste (Ctrl+V) or drop an image on the poster.</p>
+    </div>
+    <div class="row"><label for="sizeSlider" title="Size of the text or the image">Size</label><input id="sizeSlider" type="range" min="0.2" max="1.6" step="0.01" value="0.9" /></div>
+  </div>
+
+  <!-- Effet du texte : Bars (le texte vu à travers des barres) ou Slices (la découpe de la version 001) ;
+       une image n'a que Slices -->
+  <div class="section" id="effectSection">
+    <h2>Effect</h2>
+    <div class="row">
+      <label for="effectSelect">Effect</label>
+      <select id="effectSelect" class="asPills">
+        <option value="bars" selected>Bars</option>
+        <option value="slices">Slices</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Bars : une grille de cellules ; dans chaque cellule, une barre et, là où passe la lettre, un remplissage -->
+  <div class="section" id="barsSection">
+    <h2>Bars</h2>
+    <div class="row">
+      <label for="styleSelect" title="Bars = stepped bars · Lines = smooth engraved lines · Grid = squares, like an LED panel">Style</label>
+      <select id="styleSelect" class="asPills">
+        <option value="bars" selected>Bars</option>
+        <option value="lines">Lines</option>
+        <option value="grid">Grid</option>
+      </select>
+    </div>
+    <div class="row"><label for="barColsSlider" title="Number of bars">Columns</label><input id="barColsSlider" type="range" min="2" max="120" step="1" value="120" /></div>
+    <div class="row" id="barRowsRow"><label for="barRowsSlider" title="Number of steps from top to bottom">Rows</label><input id="barRowsSlider" type="range" min="1" max="60" step="1" value="31" /></div>
+    <div class="row"><label for="barSlider" title="Width of a bar, in part of its cell">Bar</label><input id="barSlider" type="range" min="0.05" max="1" step="0.01" value="0.45" /></div>
+    <div class="row"><label for="fillSlider" title="Inside the letter, how much of the gap between the bars is filled">Fill</label><input id="fillSlider" type="range" min="0" max="1" step="0.01" value="0.67" /></div>
+    <div class="row"><label for="softSlider" title="Blur of the text before it is cut into bars: soft steps on its edges">Softness</label><input id="softSlider" type="range" min="0" max="80" step="1" value="12" /></div>
+    <div class="row"><label for="refractSlider" title="The bars shift sideways inside the letter, like behind ribbed glass">Refraction</label><input id="refractSlider" type="range" min="-1" max="1" step="0.01" value="1" /></div>
+    <div class="row"><label for="waveSlider" title="The bars ripple in a loop; 0 = still">Wave</label><input id="waveSlider" type="range" min="0" max="1" step="0.01" value="0" /></div>
+  </div>
+
+  <!-- Slices (version 001) : chaque morceau montre la source décalée, d'autant plus qu'il est loin du centre -->
+  <div class="section" id="slicesSection" hidden>
+    <h2>Slices</h2>
+    <div class="row"><label for="colsSlider" title="Number of vertical strips">Columns</label><input id="colsSlider" type="range" min="1" max="40" step="1" value="15" /></div>
+    <div class="row"><label for="rowsSlider" title="Number of horizontal strips">Rows</label><input id="rowsSlider" type="range" min="1" max="40" step="1" value="1" /></div>
+    <div class="row"><label for="shiftXSlider" title="Horizontal shift, added at each column away from the centre">Shift X</label><input id="shiftXSlider" type="range" min="-120" max="120" step="1" value="17" /></div>
+    <div class="row"><label for="shiftYSlider" title="Vertical shift, added at each row away from the centre">Shift Y</label><input id="shiftYSlider" type="range" min="-120" max="120" step="1" value="0" /></div>
+    <div class="row">
+      <label for="distSelect">Widths</label>
+      <select id="distSelect" class="asPills">
+        <option value="equal" selected>Equal</option>
+        <option value="center">Wide centre</option>
+        <option value="edges">Wide edges</option>
+      </select>
+    </div>
+    <div class="row" id="weightRow"><label for="weightSlider" title="How much wider the centre or the edges are">Weight</label><input id="weightSlider" type="range" min="1" max="8" step="0.1" value="3" /></div>
+    <div class="row"><label for="squeezeSlider" title="Squeezes or stretches the content inside each slice">Squeeze</label><input id="squeezeSlider" type="range" min="0.3" max="2" step="0.01" value="1" /></div>
+    <div class="row"><label for="gapSlider" title="Empty space between the slices">Gap</label><input id="gapSlider" type="range" min="0" max="20" step="0.5" value="0" /></div>
+    <div class="row">
+      <label for="mirrorSelect">Mirror</label>
+      <select id="mirrorSelect" class="asPills">
+        <option value="off" selected>Off</option>
+        <option value="alternate">Alternate</option>
+        <option value="halves">Halves</option>
+      </select>
+    </div>
+    <div class="row"><label for="motionSlider" title="The slices sway in a loop; 0 = still">Motion</label><input id="motionSlider" type="range" min="0" max="1" step="0.01" value="0" /></div>
+  </div>
+
+  <!-- Animation du texte : immobile, lettre par lettre (fondu flou entre deux), ou en défilement ;
+       tout tourne en boucle sur la même durée, que l'export MP4 reprend -->
+  <div class="section">
+    <h2>Animation</h2>
+    <div class="row" id="animRow">
+      <label for="animSelect" title="Still = the whole text · Letters = one letter at a time · Ticker = the text runs across, right to left">Mode</label>
+      <select id="animSelect" class="asPills">
+        <option value="still">Still</option>
+        <option value="letters">Letters</option>
+        <option value="ticker" selected>Ticker</option>
+      </select>
+    </div>
+    <div class="row" id="speedRow"><label for="speedSlider" title="Speed of the text crossing the poster">Speed</label><input id="speedSlider" type="range" min="20" max="800" step="5" value="300" /></div>
+    <div class="row" id="holdRow"><label for="holdSlider" title="Time each letter stays, in seconds">Hold</label><input id="holdSlider" type="range" min="0.1" max="3" step="0.05" value="0.7" /></div>
+    <div class="row" id="morphRow"><label for="morphSlider" title="Time of the blurred change to the next letter, in seconds">Morph</label><input id="morphSlider" type="range" min="0" max="2" step="0.05" value="0.5" /></div>
+    <p class="hint" id="loopInfo"></p>
+  </div>
+
+  <!-- Couleurs : fond, barres, texte (le remplissage des barres), puis l'inversion -->
+  <div class="section">
+    <h2>Colours</h2>
+    <div class="swatches">
+      <input id="bgColor" type="color" value="#000000" title="Background" aria-label="Background colour" />
+      <input id="barColor" type="color" value="#0000ff" title="Bars" aria-label="Bar colour" />
+      <input id="textColor" type="color" value="#ffffff" title="Text" aria-label="Text colour" />
+    </div>
+    <div class="btnRow">
+      <button id="swapBtn" type="button" title="Background ↔ text">Swap</button>
+    </div>
+  </div>
+
+  <!-- Affichage -->
+  <div class="section collapsed">
+    <h2>Display</h2>
+    <div class="btnRow">
+      <button id="fullscreenBtn" type="button">Full screen · F</button>
+      <button id="hidePanelBtn" type="button">Hide · H</button>
+    </div>
+  </div>
+
+  <footer id="panelFooter">
+    <button id="resetBtn" type="button">Reset</button>
+    <button id="privacyBtn" type="button">Privacy · GDPR</button>
+  </footer>
+</aside>
+
+<!-- Notice de confidentialité (RGPD) -->
+<dialog id="privacyDialog" aria-labelledby="privacyTitle">
+  <h2 id="privacyTitle">Privacy · GDPR</h2>
+
+  <h3>Data controller</h3>
+  <p>Valentin Maynadié — contact: <a href="mailto:valentinmaynadie@gmail.com">valentinmaynadie@gmail.com</a></p>
+
+  <h3>Texts, images and exports</h3>
+  <p>What you type and the images you import stay in your browser: nothing is sent anywhere, and everything disappears when you close the page. PNG and MP4 files are made locally.</p>
+
+  <h3>Cookies and tracking</h3>
+  <p>This site uses no cookies, no analytics and no user accounts. Fonts are served with the page.</p>
+
+  <h3>Third-party services</h3>
+  <ul>
+    <li>jsDelivr — MP4 video muxer, when you export a video.</li>
+  </ul>
+  <p>This service receives your IP address, which it needs to send the file.</p>
+
+  <h3>Your rights</h3>
+  <p>This site keeps no personal data. For any question about your rights (access, rectification, erasure, objection), write to the address above. You can also contact the CNIL, the French data protection authority (cnil.fr).</p>
+
+  <form method="dialog">
+    <button type="submit">Close</button>
+  </form>
+</dialog>
+
+<!-- Zone principale : l'affiche -->
+<div id="main">
+  <canvas id="scene" data-crop></canvas>
+</div>
+
+<!-- Panneau de droite, calé en bas : mode, format de l'affiche, lecteur, export (comme Card ring) -->
+<aside id="rightPanel">
+  <!-- Mode de travail : image (export PNG de l'instant affiché) ou vidéo (boucle de 5, 10 ou 15 s, export MP4) -->
+  <div id="modeSwitch" role="group" aria-label="Mode">
+    <button type="button" data-mode="image" aria-pressed="true">Image</button>
+    <button type="button" data-mode="video" aria-pressed="false">Video</button>
+  </div>
+
+  <div id="formatButtons">
+    <button type="button" data-format="din">A4</button>
+    <button type="button" data-format="square">1:1</button>
+    <button type="button" data-format="portrait">4:5</button>
+    <button type="button" data-format="story">9:16</button>
+  </div>
+  <p id="formatInfo"></p>
+
+  <!-- Lecture de la boucle -->
+  <div id="motionControls">
+    <div id="transport">
+      <button type="button" data-action="start" title="Start" aria-label="Start">
+        <svg viewBox="0 0 16 16"><rect x="3" y="3" width="2" height="10"/><polygon points="13,3 13,13 6,8"/></svg>
+      </button>
+      <button type="button" data-action="prev" title="Previous frame" aria-label="Previous frame">
+        <svg viewBox="0 0 16 16"><polygon points="12,3 12,13 4,8"/></svg>
+      </button>
+      <button type="button" data-action="pause" title="Pause" aria-label="Pause">
+        <svg viewBox="0 0 16 16"><rect x="4" y="3" width="3" height="10"/><rect x="9" y="3" width="3" height="10"/></svg>
+      </button>
+      <button type="button" data-action="play" title="Play" aria-label="Play">
+        <svg viewBox="0 0 16 16"><polygon points="4,3 4,13 12,8"/></svg>
+      </button>
+      <button type="button" data-action="next" title="Next frame" aria-label="Next frame">
+        <svg viewBox="0 0 16 16"><polygon points="3,3 3,13 10,8"/><rect x="11" y="3" width="2" height="10"/></svg>
+      </button>
+    </div>
+    <p id="motionTimeLabel">0:00.00 / 0:00.00</p>
+  </div>
+
+  <div class="row" id="durationRow" hidden>
+    <label for="durationSelect">Duration</label>
+    <select id="durationSelect" class="asPills">
+      <option value="5">5 s</option>
+      <option value="10" selected>10 s</option>
+      <option value="15">15 s</option>
+    </select>
+  </div>
+
+  <div id="exportRow">
+    <button id="exportBtn" type="button">Export PNG</button>
+    <button id="exportMp4Btn" type="button" hidden>Export MP4 (10 s)</button>
+  </div>
+</aside>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const num = (id) => Number($(id).value);
+const mod = (a, b) => ((a % b) + b) % b;
+const mainEl = $("main");
+const scene = $("scene");
+const formatButtons = Array.from(document.querySelectorAll("#formatButtons button"));
+const panelFields = Array.from(document.querySelectorAll("#panel input:not([type=file]), #panel textarea, #panel select"));
+const FPS = 30;
+const STILL_LOOP = 6;   // durée de la boucle quand seul le mouvement des barres ou des tranches bouge, en secondes
+
+// Polices proposées (dossier ../fonts), comme dans Type flyer
+const FONTS = {
+  "Happy Times":             { file: "happy-times-at-the-ikob.ttf" },
+  "Flor de Ruina":           { file: "FlorDeRuina-Flor.ttf" },
+  "Roboto Mono":             { shared: true }, // déclarée par ui_001.css
+  "Nord Regular":            { file: "Nord_pro_regular.ttf", label: "NORD REGULAR" },
+  "Nord SemiBold":           { file: "Nord_pro_SemiBold.ttf", label: "NORD SEMIBOLD" },
+  "Nord Mono":               { file: "Nord_pro_mono.ttf", label: "NORD MONO", upper: true },
+  "SangBleu Kingdom":        { file: "SangBleuKingdom-Regular.otf" },
+  "Century Schoolbook Mono": { file: "Century-Schoolbook-Monospace-BT.otf" },
+  "HN Roman":                { file: "Helvetica Neue LT Std/HelveticaNeueLTStd-Roman.otf", label: "Helvetica Roman" },
+  "HN Black Extended":       { file: "Helvetica Neue LT Std/HelveticaNeueLTStd-BlkEx.otf", label: "Helvetica Black Extended" },
+};
+const DEFAULT_FONT = "Nord SemiBold";
+for (const [name, { label }] of Object.entries(FONTS)) $("fontSelect").add(new Option(label ?? name, name, name === DEFAULT_FONT, name === DEFAULT_FONT));
+
+// Au rechargement, le navigateur restaure les anciens réglages : on repart des valeurs du HTML
+function resetFields() {
+  for (const el of panelFields) {
+    if (el.tagName === "SELECT") el.value = (Array.from(el.options).find((o) => o.defaultSelected) ?? el.options[0]).value;
+    else el.value = el.defaultValue;
+    el.dispatchEvent(new Event("input"));   // la valeur affichée à côté du curseur suit
+  }
+}
+resetFields();
+
+for (const [name, { file, shared }] of Object.entries(FONTS)) {
+  const loading = shared
+    ? document.fonts.load(`400 100px "${name}"`)
+    : new FontFace(name, `url('${encodeURI(`../fonts/${file}`)}')`).load().then((loaded) => document.fonts.add(loaded));
+  loading.then(() => { layerCache.clear(); update(); }).catch((err) => console.error(`Could not load the ${name} font:`, err));
+}
+
+// Formats d'affiche : taille réelle d'export en px
+const FORMATS = {
+  portrait: { w: 1080, h: 1350 },
+  din:      { w: 1240, h: 1754 },
+  square:   { w: 1080, h: 1080 },
+  story:    { w: 1080, h: 1920 },
+};
+const DEFAULT_FORMAT = "square";
+let currentFormat = DEFAULT_FORMAT;
+
+// Repère : le petit côté vaut 800 unités, les sliders (décalage, écart, flou, vitesse) sont dans ce repère
+const SHORT = 800;
+let sceneW = 800, sceneH = 800;
+const SCENE_MARGIN = 40;
+
+function applyFormat(key) {
+  currentFormat = key;
+  const { w, h } = FORMATS[key];
+  const s = SHORT / Math.min(w, h);
+  sceneW = w * s;
+  sceneH = h * s;
+  formatButtons.forEach((btn) => btn.classList.toggle("active", btn.dataset.format === key));
+  $("formatInfo").textContent = `${w} × ${h} px`;
+  resizeScene();
+}
+
+function resizeScene() {
+  const k = Math.min((mainEl.clientWidth - SCENE_MARGIN * 2) / sceneW, (mainEl.clientHeight - SCENE_MARGIN * 2) / sceneH);
+  scene.style.width = sceneW * k + "px";
+  scene.style.height = sceneH * k + "px";
+  const dpr = window.devicePixelRatio || 1;
+  scene.width = Math.round(sceneW * k * dpr);
+  scene.height = Math.round(sceneH * k * dpr);
+  update();
+}
+
+// ── Image de départ (dossier sources_img/), remplacée par celle qu'on importe ──
+const DEFAULT_IMAGE = "Portrait éditorial en studio rétro.png";
+let image = null;
+{
+  const img = new Image();
+  img.src = `sources_img/${encodeURIComponent(DEFAULT_IMAGE)}`;
+  img.decode().then(() => {
+    if (image) return;   // une image importée entre-temps garde la priorité
+    image = img;
+    $("imageInfo").textContent = `${DEFAULT_IMAGE} · ${img.naturalWidth} × ${img.naturalHeight} px`;
+    update();
+  }).catch((err) => console.error("Could not load the default image:", err));
+}
+
+// ── Le texte et le temps : tout est fonction de t, sur une boucle de durée T ──
+const isText = () => $("sourceSelect").value === "text";
+const isBars = () => isText() && $("effectSelect").value === "bars";
+const fontName = () => $("fontSelect").value;
+const rawText = () => (FONTS[fontName()].upper ? $("textInput").value.toUpperCase() : $("textInput").value).trim();
+const mode = () => (isText() && rawText() ? $("animSelect").value : "still");
+const letters = () => Array.from(rawText().replace(/\s+/g, ""));
+const lettersOn = () => mode() === "letters" && letters().length > 1;
+const tickerOn = () => mode() === "ticker";
+
+// Ticker : tout le texte sur une ligne, haute comme l'affiche, qui défile de droite à gauche et revient sans raccord
+const TICKER_GAP = 0.5;                                          // espace entre deux passages, en em
+const measureCtx = document.createElement("canvas").getContext("2d");
+// taille du texte (k, à partir d'une police de 100 px) et longueur d'un passage (P), pour une affiche de hauteur H
+function tickerGeom(H) {
+  const REF = 100, str = rawText().split(/\s*\n\s*/).join("  ");
+  measureCtx.font = `${REF}px "${fontName()}", serif`;
+  measureCtx.letterSpacing = `${REF * num("trackingSlider")}px`;
+  const m = measureCtx.measureText(str);
+  const asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent;
+  const k = (H * num("sizeSlider")) / Math.max(1, asc + desc);
+  return { str, REF, asc, desc, k, P: Math.max(1, (m.width + REF * TICKER_GAP) * k) };
+}
+
+function loopLength() {
+  if (lettersOn()) return letters().length * (num("holdSlider") + num("morphSlider"));
+  if (tickerOn()) return tickerGeom(sceneH).P / num("speedSlider");   // un passage complet par boucle
+  return STILL_LOOP;
+}
+// une fréquence arrondie pour qu'un nombre entier de tours tienne dans la boucle (l'export MP4 se raccorde)
+const loopFreq = (f, T) => (2 * Math.PI * Math.max(1, Math.round((f * T) / (2 * Math.PI)))) / T;
+const isAnimated = () => lettersOn() || tickerOn()
+  || (isBars() ? num("waveSlider") > 0 : num("motionSlider") > 0);
+
+// ── La source à plat, sur fond transparent ──
+// Bars : le texte remplit la largeur et la hauteur, quitte à se déformer ; Slices : il garde ses proportions (comme en 001).
+// chaque morceau de texte est dessiné une fois puis gardé tant que rien ne change
+const layerCache = new Map();
+function textLayer(W, H, str, color) {
+  const name = fontName(), tracking = num("trackingSlider"), size = num("sizeSlider"), stretch = isBars();
+  const key = [W, H, str, color, name, tracking, size, stretch].join("|");
+  if (layerCache.has(key)) return layerCache.get(key);
+  if (layerCache.size > 24) layerCache.clear();
+  const L = document.createElement("canvas");
+  L.width = W;
+  L.height = H;
+  layerCache.set(key, L);
+  const c = L.getContext("2d");
+  const REF = 100, LEADING = 0.92;
+  const lines = str.split("\n");
+  c.font = `${REF}px "${name}", serif`;
+  c.letterSpacing = `${REF * tracking}px`;
+  const ms = lines.map((l) => c.measureText(l));
+  const widest = Math.max(1, ...ms.map((m) => m.actualBoundingBoxLeft + m.actualBoundingBoxRight));
+  const asc = Math.max(...ms.map((m) => m.actualBoundingBoxAscent)), desc = Math.max(...ms.map((m) => m.actualBoundingBoxDescent));
+  const blockH = Math.max(1, asc + desc + (lines.length - 1) * REF * LEADING);
+  let kx = (W * size) / widest, ky = (H * size) / blockH;
+  if (!stretch) kx = ky = Math.min(kx, ky);
+  c.translate(W / 2, H / 2);
+  c.scale(kx, ky);
+  c.fillStyle = color;
+  c.textBaseline = "alphabetic";
+  lines.forEach((l, i) => {
+    const m = ms[i];
+    c.fillText(l, -(m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / 2 + m.actualBoundingBoxLeft, -blockH / 2 + asc + i * REF * LEADING);
+  });
+  return L;
+}
+
+// L'encre : la source sans fond, dans le canvas target (W × H), floutée de blurPx.
+// Texte : Still = tout le texte ; Letters = une lettre, puis un fondu flou vers la suivante ; Ticker = la ligne qui défile.
+// bumpPx : le flou ajouté au milieu du fondu
+function drawInk(target, W, H, t, blurPx, bumpPx) {
+  if (target.width !== W || target.height !== H) { target.width = W; target.height = H; }
+  const c = target.getContext("2d");
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalAlpha = 1;
+  c.globalCompositeOperation = "source-over";
+  c.filter = "none";
+  c.clearRect(0, 0, W, H);
+  const blur = (px) => (px > 0.05 ? `blur(${px}px)` : "none");
+  const color = $("textColor").value;
+
+  if (!isText()) {
+    if (!image) return;
+    const iw = image.naturalWidth || image.width, ih = image.naturalHeight || image.height;
+    const fit = $("fitSelect").value === "cover" ? Math.max(W / iw, H / ih) : Math.min(W / iw, H / ih);
+    const s = fit * num("sizeSlider");
+    c.filter = blur(blurPx);
+    c.drawImage(image, (W - iw * s) / 2, (H - ih * s) / 2, iw * s, ih * s);
+    c.filter = "none";
+    return;
+  }
+  if (!rawText()) return;
+
+  if (tickerOn()) {
+    const { str, REF, asc, desc, k, P } = tickerGeom(H);
+    c.font = `${REF}px "${fontName()}", serif`;
+    c.letterSpacing = `${REF * num("trackingSlider")}px`;
+    c.fillStyle = color;
+    c.textBaseline = "alphabetic";
+    c.filter = blur(blurPx);
+    const baseline = H / 2 + ((asc - desc) * k) / 2;
+    for (let x = -mod(t / loopLength(), 1) * P; x < W; x += P) {
+      c.setTransform(k, 0, 0, k, x, baseline);
+      c.fillText(str, 0, 0);
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.filter = "none";
+    return;
+  }
+
+  if (!lettersOn()) {
+    c.filter = blur(blurPx);
+    c.drawImage(textLayer(W, H, rawText(), color), 0, 0);
+    c.filter = "none";
+    return;
+  }
+
+  const items = letters(), hold = num("holdSlider"), morph = num("morphSlider"), P = hold + morph;
+  const tt = mod(t, items.length * P);
+  const idx = Math.min(items.length - 1, Math.floor(tt / P)), ph = tt - idx * P;
+  const k = morph > 0 && ph > hold ? (ph - hold) / morph : 0;
+  const e = k * k * (3 - 2 * k);
+  // « lighter » : deux lettres de la même couleur s'additionnent sans creux au milieu du fondu
+  c.globalCompositeOperation = "lighter";
+  c.filter = blur(blurPx + Math.sin(Math.PI * k) * bumpPx);
+  c.globalAlpha = 1 - e;
+  c.drawImage(textLayer(W, H, items[idx], color), 0, 0);
+  if (k > 0) {
+    c.globalAlpha = e;
+    c.drawImage(textLayer(W, H, items[(idx + 1) % items.length], color), 0, 0);
+  }
+  c.globalAlpha = 1;
+  c.filter = "none";
+  c.globalCompositeOperation = "source-over";
+}
+
+// bords des n bandes sur une longueur L, selon la répartition des largeurs
+function edges(n, L, mode = "equal") {
+  const wgt = num("weightSlider");
+  const c = (n - 1) / 2, far = Math.max(c, 0.5);
+  const w = Array.from({ length: n }, (_, i) => {
+    const d = Math.abs(i - c) / far;                          // 0 au centre, 1 au bord
+    if (mode === "center") return 1 + (wgt - 1) * Math.max(0, 1 - d * 1.6) ** 2;
+    if (mode === "edges") return 1 + (wgt - 1) * d * d;
+    return 1;
+  });
+  const sum = w.reduce((a, b) => a + b, 0);
+  const e = [0];
+  for (const x of w) e.push(e[e.length - 1] + (x / sum) * L);
+  return e.map(Math.round);   // bords sur des pixels entiers : pas de filet clair entre deux bandes
+}
+
+// ── Effet Bars ──
+// 1. la source est dessinée en petit et floutée (Softness) ;
+// 2. on mesure, pour chaque cellule de la grille, la part couverte par la lettre (0 à 1) ;
+// 3. chaque cellule reçoit une barre, décalée (Refraction) par cette couverture,
+//    et dans l'écart qui suit, un remplissage à la couleur du texte (Fill).
+const mask = document.createElement("canvas");
+const maskCtx = mask.getContext("2d", { willReadFrequently: true });
+function coverage(cols, rows, W, H, t, u) {
+  const q = Math.min(1, 480 / Math.max(W, H));
+  const mw = Math.max(cols, Math.round(W * q)), mh = Math.max(rows, Math.round(H * q));
+  drawInk(mask, mw, mh, t, num("softSlider") * u * q, 60 * u * q);
+  const d = maskCtx.getImageData(0, 0, mw, mh).data;
+  const sum = new Float32Array(cols * rows), cnt = new Float32Array(cols * rows);
+  const colOf = new Int32Array(mw);
+  for (let x = 0; x < mw; x++) colOf[x] = Math.min(cols - 1, Math.floor((x * cols) / mw));
+  for (let y = 0; y < mh; y++) {
+    const row = Math.min(rows - 1, Math.floor((y * rows) / mh)) * cols;
+    for (let x = 0, p = y * mw * 4 + 3; x < mw; x++, p += 4) {
+      sum[row + colOf[x]] += d[p] / 255;
+      cnt[row + colOf[x]] += 1;
+    }
+  }
+  for (let i = 0; i < sum.length; i++) sum[i] = cnt[i] ? Math.min(1, sum[i] / cnt[i]) : 0;
+  return sum;
+}
+
+function drawBars(out, W, H, t, T, u) {
+  const style = $("styleSelect").value;
+  const cols = num("barColsSlider");
+  // Lines : des rangées très fines (pas de marches) ; Grid : des cases carrées ; Bars : les rangées du réglage
+  const rows = style === "lines" ? Math.max(1, Math.round(H / (5 * u)))
+    : style === "grid" ? Math.max(1, Math.round((cols * H) / W))
+    : num("barRowsSlider");
+  const cov = coverage(cols, rows, W, H, t, u);
+  const ex = edges(cols, W), ey = edges(rows, H);
+  const bar = num("barSlider"), fill = num("fillSlider"), refract = num("refractSlider"), wave = num("waveSlider");
+  const w1 = loopFreq(2.2, T);
+  const barColor = $("barColor").value, fillColor = $("textColor").value;
+  for (let j = 0; j < rows; j++) {
+    const y0 = ey[j], h = ey[j + 1] - y0;
+    const jm = (j + 0.5) / rows;                                  // place de la rangée, 0 en haut, 1 en bas
+    for (let i = 0; i < cols; i++) {
+      const c = cov[j * cols + i];
+      const x0 = ex[i], cw = ex[i + 1] - x0;
+      let off = refract * c * cw;
+      if (wave > 0) off += Math.sin(t * w1 + jm * 9.8 + i * 0.15) * wave * cw * 0.5;
+
+      if (style === "lines") {
+        // une ligne fine continue, et en son milieu un cœur à la couleur du texte qui gonfle dans la lettre
+        const lw = Math.max(1, cw * bar * 0.4), core = Math.min(cw, cw * c * fill * 0.5);
+        const mx = x0 + cw / 2 + off;
+        out.fillStyle = barColor;
+        out.fillRect(mx - lw / 2, y0, lw, h);
+        if (core >= 0.5) {
+          out.fillStyle = fillColor;
+          out.fillRect(mx - core / 2, y0, core, h);
+        }
+      } else if (style === "grid") {
+        // une trame de fines barres, et dans chaque case un carré dont la taille suit la lettre
+        const lw = Math.max(1, Math.round(cw * bar * 0.3));
+        out.fillStyle = barColor;
+        out.fillRect(x0, y0, lw, h);
+        const side = Math.min(cw - lw, h) * c * fill;
+        if (side >= 0.5) {
+          out.fillStyle = fillColor;
+          out.fillRect(Math.round(x0 + lw + (cw - lw - side) / 2 + off), Math.round(y0 + (h - side) / 2), Math.round(side), Math.round(side));
+        }
+      } else {
+        // une barre, et dans l'écart qui suit, le remplissage
+        const bw = cw * bar, fw = (cw - bw) * fill * c;
+        const bx = Math.round(x0 + off);
+        out.fillStyle = barColor;
+        out.fillRect(bx, y0, Math.round(bw), h);
+        if (fw >= 0.5) {
+          out.fillStyle = fillColor;
+          out.fillRect(bx + Math.round(bw), y0, Math.round(fw), h);
+        }
+      }
+    }
+  }
+}
+
+// ── Effet Slices (version 001) ──
+const ink = document.createElement("canvas");
+const source = document.createElement("canvas");
+function drawSlices(out, W, H, t, T, u) {
+  drawInk(ink, W, H, t, 0, 40 * u);
+  source.width = W;
+  source.height = H;
+  const sc = source.getContext("2d");
+  sc.fillStyle = $("bgColor").value;
+  sc.fillRect(0, 0, W, H);
+  sc.drawImage(ink, 0, 0);
+
+  const cols = num("colsSlider"), rows = num("rowsSlider");
+  const dist = $("distSelect").value;
+  const ex = edges(cols, W, dist), ey = edges(rows, H, dist);
+  const cx = (cols - 1) / 2, cy = (rows - 1) / 2;
+  const sx = num("shiftXSlider") * u, sy = num("shiftYSlider") * u;
+  const squeeze = num("squeezeSlider");
+  const gap = num("gapSlider") * u;
+  const mirror = $("mirrorSelect").value;
+  const motion = num("motionSlider");
+  const w1 = loopFreq(1.3, T), w2 = loopFreq(1.1, T);
+
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const x0 = ex[i] + gap / 2, x1 = ex[i + 1] - gap / 2, y0 = ey[j] + gap / 2, y1 = ey[j + 1] - gap / 2;
+    if (x1 <= x0 || y1 <= y0) continue;
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    // décalage : proportionnel à la distance au centre ; le contenu est poussé vers l'extérieur,
+    // si bien que le centre se répète en échos vers les bords
+    let dx = (i - cx) * sx, dy = (j - cy) * sy;
+    if (motion > 0) {
+      dx += Math.sin(t * w1 + i * 0.55 + j * 0.3) * motion * 60 * u;
+      dy += Math.sin(t * w2 + j * 0.55 + i * 0.3) * motion * (rows > 1 ? 60 : 0) * u;
+    }
+    out.save();
+    out.beginPath();
+    out.rect(x0, y0, x1 - x0, y1 - y0);
+    out.clip();
+    out.translate(mx, my);
+    const flipX = mirror === "alternate" && cols > 1 && Math.round(i - cx) % 2 !== 0;
+    const flipY = mirror === "alternate" && rows > 1 && Math.round(j - cy) % 2 !== 0;
+    out.scale((flipX ? -1 : 1) * squeeze, flipY ? -1 : 1);
+    out.translate(-mx + dx, -my + dy);
+    out.drawImage(source, 0, 0);
+    out.restore();
+  }
+
+  // moitiés : la moitié gauche se reflète à droite, comme dans un miroir posé au milieu
+  if (mirror === "halves") {
+    const half = document.createElement("canvas");
+    half.width = Math.ceil(W / 2);
+    half.height = H;
+    half.getContext("2d").drawImage(out.canvas, 0, 0);
+    out.save();
+    out.translate(W, 0);
+    out.scale(-1, 1);
+    out.drawImage(half, 0, 0);
+    out.restore();
+  }
+}
+
+// une image W × H au temps t
+function compose(out, W, H, t) {
+  const u = W / sceneW;                                         // px par unité du repère
+  const T = loopLength();
+  out.setTransform(1, 0, 0, 1, 0, 0);
+  out.fillStyle = $("bgColor").value;
+  out.fillRect(0, 0, W, H);
+  if (isBars()) drawBars(out, W, H, t, T, u);
+  else drawSlices(out, W, H, t, T, u);
+}
+
+// ── Lecteur : une horloge commune aux deux modes (comme Card ring) ──
+// Image : la boucle naturelle de l'animation (passage du ticker, tour des lettres…), export PNG de l'instant affiché.
+// Vidéo : une boucle de 5, 10 ou 15 s ; l'animation est légèrement accélérée ou ralentie pour qu'un nombre
+// entier de ses boucles y tienne, si bien que le MP4 se raccorde. Tout est fonction du temps : l'aperçu
+// et l'export image par image donnent exactement la même animation.
+const sceneCtx = scene.getContext("2d");
+const durationSelect = $("durationSelect");
+const modeButtons = Array.from(document.querySelectorAll("#modeSwitch button"));
+const transportButtons = Array.from(document.querySelectorAll("#transport button"));
+let motionMode = false, motionPlaying = true, motionTime = 0, dirty = true, exporting = false;
+const clipLength = () => (motionMode ? Number(durationSelect.value) : loopLength());
+// temps de l'animation à l'instant s du lecteur
+function animTime(s) {
+  if (!motionMode) return s;
+  const T = loopLength(), D = clipLength();
+  return (s * Math.max(1, Math.round(D / T)) * T) / D;
+}
+const mp4Label = () => `Export MP4 (${durationSelect.value} s)`;
+// m:ss.cc
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  return `${m}:${(seconds - m * 60).toFixed(2).padStart(5, "0")}`;
+}
+let last = performance.now();
+function loop(nowMs) {
+  const dt = Math.min(0.1, Math.max(0, (nowMs - last) / 1000));
+  last = nowMs;
+  if (!exporting) {
+    const moving = motionPlaying && isAnimated();
+    if (moving) motionTime = mod(motionTime + dt, clipLength());
+    else motionTime = mod(motionTime, clipLength());
+    if (moving || dirty) {
+      compose(sceneCtx, scene.width, scene.height, animTime(motionTime));
+      dirty = false;
+    }
+    $("motionTimeLabel").textContent = `${formatTime(motionTime)} / ${formatTime(clipLength())}`;
+  }
+  requestAnimationFrame(loop);
+}
+
+function setMode(mode) {
+  motionMode = mode === "video";
+  modeButtons.forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode)));
+  $("exportMp4Btn").hidden = !motionMode;
+  $("durationRow").hidden = !motionMode;
+  $("exportBtn").hidden = motionMode;
+  motionTime = 0;
+  setMotionPlaying(true);
+}
+function setMotionPlaying(playing) {
+  motionPlaying = playing;
+  dirty = true;
+  transportButtons.forEach((btn) => {
+    const action = btn.dataset.action;
+    btn.classList.toggle("active", (action === "play" && playing) || (action === "pause" && !playing));
+  });
+}
+modeButtons.forEach((btn) => btn.addEventListener("click", () => setMode(btn.dataset.mode)));
+const FRAME = 1 / FPS;
+transportButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    switch (btn.dataset.action) {
+      case "start": motionTime = 0; break;
+      case "prev": setMotionPlaying(false); motionTime = mod(motionTime - FRAME, clipLength()); break;
+      case "pause": setMotionPlaying(false); break;
+      case "play": setMotionPlaying(true); break;
+      case "next": setMotionPlaying(false); motionTime = mod(motionTime + FRAME, clipLength()); break;
+    }
+    dirty = true;
+  });
+});
+// changer la durée rejoue la boucle depuis le début
+durationSelect.addEventListener("change", () => {
+  motionTime = 0;
+  dirty = true;
+  $("exportMp4Btn").textContent = mp4Label();
+});
+function update() {
+  const text = isText(), bars = isBars(), m = $("animSelect").value;
+  $("textControls").hidden = !text;
+  $("effectSection").hidden = !text;
+  $("imageControls").hidden = text;
+  $("barsSection").hidden = !bars;
+  $("slicesSection").hidden = bars;
+  $("barColor").hidden = !bars;
+  $("barRowsRow").hidden = $("styleSelect").value !== "bars";
+  $("weightRow").hidden = $("distSelect").value === "equal";
+  $("animRow").hidden = !text;
+  $("speedRow").hidden = !text || m !== "ticker";
+  $("holdRow").hidden = $("morphRow").hidden = !text || m !== "letters";
+  const animated = isAnimated();
+  $("loopInfo").textContent = !animated ? "Still image"
+    : lettersOn() ? `Loop ${loopLength().toFixed(2)} s · ${letters().length} letters`
+    : `Loop ${+loopLength().toFixed(2)} s`;
+  dirty = true;
+}
+
+// réglages de départ de chaque effet, appliqués quand on passe de l'un à l'autre
+// (ceux de Bars sont les valeurs du HTML, ceux de Slices sont ceux de la version 001)
+const EFFECT_DEFAULTS = {
+  bars:   { bgColor: "#000000", barColor: "#0000ff", textColor: "#ffffff", fontSelect: "Nord SemiBold", trackingSlider: 0.035, sizeSlider: 0.9, animSelect: "ticker" },
+  slices: { bgColor: "#ffffff", textColor: "#000000", fontSelect: "Nord Mono", trackingSlider: 0, sizeSlider: 0.65, animSelect: "still" },
+};
+// réglages de départ de chaque source pour la découpe Slices (version 001)
+const SOURCE_DEFAULTS = {
+  text:  { colsSlider: 15, rowsSlider: 1, shiftXSlider: 17, shiftYSlider: 0, distSelect: "equal",
+           weightSlider: 3, squeezeSlider: 1, gapSlider: 0, mirrorSelect: "off", motionSlider: 0 },
+  image: { fitSelect: "cover", sizeSlider: 1.03, colsSlider: 11, rowsSlider: 1, shiftXSlider: 52, shiftYSlider: -120, distSelect: "center",
+           weightSlider: 1.7, squeezeSlider: 0.99, gapSlider: 0, mirrorSelect: "off", motionSlider: 0 },
+};
+function setFields(values) {
+  for (const [id, v] of Object.entries(values)) {
+    $(id).value = v;
+    $(id).dispatchEvent(new Event("input"));   // la valeur affichée à côté du curseur suit
+  }
+}
+const setEffect = (v) => setFields({ effectSelect: v, ...EFFECT_DEFAULTS[v] });
+$("effectSelect").addEventListener("change", () => {
+  setEffect($("effectSelect").value);
+  update();
+});
+// une image passe toujours en Slices ; au retour au texte, on retrouve l'effet qu'il avait
+let textEffect = "bars";
+$("sourceSelect").addEventListener("change", () => {
+  if (isText()) setEffect(textEffect);
+  else { textEffect = $("effectSelect").value; setEffect("slices"); }
+  setFields(SOURCE_DEFAULTS[$("sourceSelect").value]);
+  if (isText()) setFields({ sizeSlider: EFFECT_DEFAULTS[textEffect].sizeSlider });
+  update();
+});
+
+// ── Image : bouton, coller, glisser ──
+function useImage(file) {
+  if (!file || !file.type.startsWith("image/")) return;
+  const img = new Image();
+  const url = URL.createObjectURL(file);
+  img.src = url;
+  img.decode().then(() => {
+    image = img;
+    $("imageInfo").textContent = `${file.name || "Pasted image"} · ${img.naturalWidth} × ${img.naturalHeight} px`;
+    if (!isText()) return update();
+    $("sourceSelect").value = "image";   // passage du texte à l'image : ses réglages de départ, une seule fois
+    $("sourceSelect").dispatchEvent(new Event("input"));
+    $("sourceSelect").dispatchEvent(new Event("change"));
+  }).catch((err) => {
+    console.error("Could not read the image:", err);
+    $("imageInfo").textContent = "This file could not be read as an image.";
+    URL.revokeObjectURL(url);
+  });
+}
+$("imageBtn").addEventListener("click", () => $("imageInput").click());
+$("imageInput").addEventListener("change", (e) => {
+  useImage(e.target.files[0]);
+  e.target.value = "";
+});
+window.addEventListener("paste", (e) => {
+  const item = Array.from(e.clipboardData?.items ?? []).find((it) => it.type.startsWith("image/"));
+  if (item) { e.preventDefault(); useImage(item.getAsFile()); }
+});
+mainEl.addEventListener("dragover", (e) => { e.preventDefault(); mainEl.classList.add("over"); });
+mainEl.addEventListener("dragleave", (e) => { if (!mainEl.contains(e.relatedTarget)) mainEl.classList.remove("over"); });
+mainEl.addEventListener("drop", (e) => {
+  e.preventDefault();
+  mainEl.classList.remove("over");
+  useImage(e.dataTransfer.files[0]);
+});
+
+// ── Contrôles ──
+for (const el of panelFields) {
+  el.addEventListener("input", update);
+  el.addEventListener("change", update);
+}
+$("swapBtn").addEventListener("click", () => {
+  [$("bgColor").value, $("textColor").value] = [$("textColor").value, $("bgColor").value];
+  update();
+});
+formatButtons.forEach((btn) => btn.addEventListener("click", () => applyFormat(btn.dataset.format)));
+window.addEventListener("resize", resizeScene);
+
+// panneau caché : l'affiche reprend la place libérée
+const togglePanel = () => {
+  document.body.classList.toggle("panel-hidden");
+  resizeScene();
+};
+const toggleFullscreen = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen?.();
+};
+$("fullscreenBtn").addEventListener("click", toggleFullscreen);
+$("hidePanelBtn").addEventListener("click", togglePanel);
+window.addEventListener("keydown", (e) => {
+  if (e.target.closest?.("input, textarea, select")) return;
+  if (e.key === "h" || e.key === "H") togglePanel();
+  if (e.key === "f" || e.key === "F") toggleFullscreen();
+});
+$("resetBtn").addEventListener("click", () => {
+  resetFields();
+  applyFormat(DEFAULT_FORMAT);
+});
+const privacyDialog = $("privacyDialog");
+$("privacyBtn").addEventListener("click", () => privacyDialog.showModal());
+
+// ── Export PNG : l'instant affiché, recalculé à la taille réelle du format ──
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function renderFull(t) {
+  const { w, h } = FORMATS[currentFormat];
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  compose(canvas.getContext("2d"), w, h, t);
+  return canvas;
+}
+$("exportBtn").addEventListener("click", () => {
+  const { w, h } = FORMATS[currentFormat];
+  renderFull(animTime(motionTime)).toBlob((blob) => downloadBlob(blob, `mirror-${currentFormat}-${w}x${h}.png`), "image/png");
+});
+
+// ── Export MP4 : la boucle vidéo (5, 10 ou 15 s), image par image à son temps exact (la dernière rejoint la première) ──
+// Firefox donne une description avcC fautive (l'en-tête de NAL des SPS / PPS en double) :
+// on la reconstruit depuis les SPS / PPS de l'image clé (comme dans 3D kinetic type)
+function fixAvcDescription(chunk, meta) {
+  if (!meta?.decoderConfig) return meta;
+  const data = new Uint8Array(chunk.byteLength);
+  chunk.copyTo(data);
+  const view = new DataView(data.buffer);
+  const sps = [], pps = [];
+  for (let p = 0; p + 4 <= data.length; ) {
+    const len = view.getUint32(p);
+    if (len === 0 || p + 4 + len > data.length) break;
+    const nal = data.subarray(p + 4, p + 4 + len);
+    if ((nal[0] & 31) === 7) sps.push(nal);
+    if ((nal[0] & 31) === 8) pps.push(nal);
+    p += 4 + len;
+  }
+  if (!sps.length || !pps.length) return meta;
+  const bytes = [1, sps[0][1], sps[0][2], sps[0][3], 0xff, 0xe0 | sps.length];
+  for (const nal of sps) bytes.push(nal.length >> 8, nal.length & 255, ...nal);
+  bytes.push(pps.length);
+  for (const nal of pps) bytes.push(nal.length >> 8, nal.length & 255, ...nal);
+  return { ...meta, decoderConfig: { ...meta.decoderConfig, description: new Uint8Array(bytes) } };
+}
+const exportMp4Btn = $("exportMp4Btn");
+async function exportMP4() {
+  if (!("VideoEncoder" in window)) throw new Error("this browser can't encode video (use Chrome or Edge).");
+  exportMp4Btn.disabled = true;
+  exportMp4Btn.textContent = "Export… 0 %";
+  const { Muxer, ArrayBufferTarget } = await import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/+esm");
+  const { w, h } = FORMATS[currentFormat];
+  // H.264 Baseline, niveau 5.1 (jusqu'au A4 1240×1754), sans images B
+  const config = { codec: "avc1.42e033", width: w, height: h, bitrate: 12_000_000, framerate: FPS, avc: { format: "avc" } };
+  const { supported } = await VideoEncoder.isConfigSupported(config);
+  if (!supported) throw new Error(`H.264 encoding at ${w}×${h} isn't supported by this browser.`);
+  const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: "avc", width: w, height: h, frameRate: FPS }, fastStart: "in-memory" });
+  let encodeError = null;
+  const encoder = new VideoEncoder({
+    output: (chunk, meta) => muxer.addVideoChunk(chunk, fixAvcDescription(chunk, meta)),
+    error: (e) => { encodeError = e; },
+  });
+  encoder.configure(config);
+  exporting = true;
+  const D = clipLength(), total = Math.round(D * FPS), frameDuration = 1e6 / FPS;
+  for (let i = 0; i < total; i++) {
+    if (encodeError) throw encodeError;
+    const canvas = renderFull(animTime(i / FPS));
+    const vf = new VideoFrame(canvas, { timestamp: i * frameDuration, duration: frameDuration });
+    encoder.encode(vf, { keyFrame: i % FPS === 0 });
+    vf.close();
+    while (encoder.encodeQueueSize > 4) await new Promise((r) => setTimeout(r, 0));
+    exportMp4Btn.textContent = `Export… ${Math.round(((i + 1) / total) * 100)} %`;
+    if (i % 5 === 0) await new Promise((r) => setTimeout(r, 0));
+  }
+  await encoder.flush();
+  if (encodeError) throw encodeError;
+  encoder.close();
+  muxer.finalize();
+  downloadBlob(new Blob([muxer.target.buffer], { type: "video/mp4" }), `mirror-${currentFormat}-${w}x${h}-${D}s.mp4`);
+}
+exportMp4Btn.addEventListener("click", () => {
+  exportMP4().catch((err) => {
+    console.error(err);
+    alert("MP4 export failed: " + err.message);
+  }).finally(() => {
+    exporting = false;
+    exportMp4Btn.disabled = false;
+    exportMp4Btn.textContent = mp4Label();
+    dirty = true;
+  });
+});
+
+applyFormat(currentFormat);
+setMode("image");
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
