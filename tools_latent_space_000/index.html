@@ -713,11 +713,6 @@ async function enableHands() {
   const token = ++hands.token;
   handBtn.setAttribute("aria-pressed", "true"); handBox.hidden = false;
   try {
-    // la caméra d'abord : la demande d'accès arrive tout de suite, le modèle se charge ensuite
-    handInfo("Opening the camera…");
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
-    if (token !== hands.token) { stream.getTracks().forEach((t) => t.stop()); return; }
-    hands.stream = stream;
     if (!hands.landmarker) {
       handInfo("Loading the hand model…");
       const { HandLandmarker, FilesetResolver } = await import(MEDIAPIPE);
@@ -726,13 +721,15 @@ async function enableHands() {
         baseOptions: { modelAssetPath: HAND_MODEL, delegate: "GPU" }, runningMode: "VIDEO", numHands: 2 });
     }
     if (token !== hands.token) return;
+    handInfo("Opening the camera…");
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    if (token !== hands.token) { stream.getTracks().forEach((t) => t.stop()); return; }
     handVideo.srcObject = stream; await handVideo.play();
+    hands.stream = stream;
     handInfo(HANDS_HELP);
   } catch (err) {
     console.error("Hand control unavailable:", err);
     if (token !== hands.token) return;
-    hands.stream?.getTracks().forEach((t) => t.stop());
-    hands.stream = null;
     handBtn.setAttribute("aria-pressed", "false");
     handInfo(err?.name === "NotAllowedError" ? "Camera access refused." : "Hand control could not start on this device.");
   }
@@ -788,7 +785,7 @@ const dead = (v, d) => (Math.abs(v) <= d ? 0 : v - Math.sign(v) * d);
 // chaque image : l'écart au neutre devient une vitesse dans le repère de la caméra (X droite, Y haut, Z avant)
 function trackHand() {
   hands.want = [0, 0, 0]; hands.turn = 0;
-  if (!hands.stream || !hands.landmarker || handVideo.readyState < 2) return;   // la vidéo pas encore lancée
+  if (!hands.stream || !hands.landmarker) return;
   if (handVideo.currentTime !== hands.lastT) {
     hands.lastT = handVideo.currentTime;
     detectHands(performance.now());
@@ -874,9 +871,6 @@ if (IMAGE_MODE) {
 }
 loadStones();
 if (!still.matches) startIntro();
-// la commande par les mains démarre d'elle-même : le navigateur demande la caméra dès l'ouverture
-// (déjà autorisée, par exemple dans Slides + live web : rien n'est demandé) ; « Hands » l'arrête ou la relance
-enableHands();
 requestAnimationFrame(frame);
 requestAnimationFrame(floatConcept);
 </script>
