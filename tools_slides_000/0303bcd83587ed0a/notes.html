@@ -60,17 +60,16 @@
   .thumb .lbl { position: relative; padding: 6px; font-family: var(--mono); font-size: var(--fs-small); }
   .thumb .tag { position: absolute; top: 6px; left: 6px; padding: 1px 5px; background: var(--lime); color: #000; font-family: var(--mono); font-size: var(--fs-small); text-transform: uppercase; }
   .title { font-family: var(--mono); font-size: var(--fs-mono); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* toutes les slides à venir, deux par ligne, à faire défiler ; un clic y va */
-  .upcoming { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  #coming {
-    list-style: none; margin: 0; padding: 0 4px 0 0;
-    display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; align-content: start;
-    overflow-y: auto; scrollbar-width: thin;
-  }
-  #coming li { cursor: pointer; }
-  #coming li:hover .thumb { outline: 2px solid var(--lime); }
-  #coming .title b { font-weight: normal; opacity: 0.6; margin-right: 6px; }
-  #coming .end { grid-column: 1 / -1; padding: 8px 0; font-family: var(--mono); font-size: var(--fs-mono); opacity: 0.6; text-transform: uppercase; }
+  /* le carrousel vertical : toutes les slides en colonne, la slide en cours grande au centre,
+     les voisines plus petites et plus pâles au-dessus (passées) et au-dessous (à venir) ; il glisse à chaque changement */
+  #reel { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
+  #reel .item { position: absolute; top: 0; left: 0; transform-origin: 50% 0; cursor: pointer; will-change: transform, opacity; }
+  #reel .item .thumb { transition: outline-color 0.2s; outline: 2px solid transparent; outline-offset: 2px; }
+  #reel .item:hover .thumb { outline-color: var(--lime); }
+  #reel .item.now .thumb { outline: 3px solid var(--lime); }
+  #reel .title b { font-weight: normal; opacity: 0.6; margin-right: 6px; }
+  #reel .item.now .title { font-size: 14px; }
+  #reel .item.now .title b { opacity: 1; background: var(--lime); padding: 0 4px; }
   .size { display: flex; gap: 4px; font-family: var(--mono); font-size: var(--fs-small); align-items: center; }
   .size button { width: 26px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--button); cursor: pointer; font-family: var(--mono); }
   #wait { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; text-transform: uppercase; }
@@ -100,7 +99,6 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const bc = new BroadcastChannel("slides.notes");
-const AHEAD = 40;       // nombre de slides à venir affichées
 let st = null;          // le dernier état reçu du diaporama
 let shownIdx = -1;      // la slide dont les notes sont dans la zone de texte
 let t0 = null;          // départ du temps de présentation (première présentation)
@@ -111,8 +109,8 @@ function build() {
   $("body").innerHTML = `
     <textarea id="notes" spellcheck="true" placeholder="Notes for this slide…"></textarea>
     <aside>
-      <div><h2>Now</h2><div id="now" class="thumb"></div><div id="nowTitle" class="title"></div></div>
-      <div class="upcoming"><h2>Coming up</h2><ol id="coming"></ol></div>
+      <h2>Slides · scroll to look ahead, click to go</h2>
+      <div id="reel"></div>
       <div class="size">Text <button id="smaller" type="button">A−</button><button id="bigger" type="button">A+</button></div>
     </aside>`;
   $("notes").addEventListener("input", () => bc.postMessage({ t: "notes", i: shownIdx, text: $("notes").value }));
@@ -139,27 +137,73 @@ function thumb(s, el = document.createElement("div")) {
   return el;
 }
 
-// les slides à venir : redessinées seulement si la liste ou la position change
-let comingSig = "";
-function drawComing() {
-  const rest = st.slides.slice(st.cur + 1, st.cur + 1 + AHEAD);
-  const sig = st.cur + "|" + rest.map((s) => s.type + s.src + s.title).join("|");
-  if (sig === comingSig) return;
-  comingSig = sig;
-  $("coming").replaceChildren(...rest.map((s, k) => {
-    const li = document.createElement("li");
+// ── Le carrousel : une carte par slide, construites une fois par deck, placées à chaque image ──
+// pos glisse vers cible = slide en cours + écart de la molette (qui revient tout seul après un moment)
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+let items = [], deckSig = "", pos = 0, look = 0, lookAt = 0, lastT = performance.now();
+const ROLL = {            // selon l'écart à la slide en cours : 0, 1, 2, 3, 4 et plus
+  scale: [1, 0.62, 0.48, 0.4, 0.34],
+  alpha: [1, 0.75, 0.45, 0.25, 0],
+};
+const lerpAt = (arr, d) => { const i = Math.min(Math.floor(d), arr.length - 2), f = Math.min(d - i, 1); return arr[i] + (arr[i + 1] - arr[i]) * f; };
+function buildReel() {
+  const sig = st.slides.map((x) => x.type + x.src + x.title).join("|");
+  if (sig === deckSig) return;
+  deckSig = sig;
+  items = st.slides.map((x, i) => {
+    const el = document.createElement("div");
+    el.className = "item";
     const t = document.createElement("div");
     t.className = "title";
     t.innerHTML = "<b></b>";
-    t.firstChild.textContent = pad(st.cur + 2 + k);
-    t.append(s.title);
-    li.append(thumb(s), t);
-    li.title = "Go to this slide";
-    li.onclick = () => bc.postMessage({ t: "go", i: st.cur + 1 + k });
-    return li;
-  }), Object.assign(document.createElement("li"), { className: "end", textContent: rest.length ? "End" : "Last slide" }));
-  $("coming").scrollTop = 0;
+    t.firstChild.textContent = pad(i + 1);
+    t.append(x.title);
+    el.append(thumb(x), t);
+    el.title = "Go to this slide";
+    el.onclick = () => { look = 0; bc.postMessage({ t: "go", i }); };
+    return el;
+  });
+  $("reel").replaceChildren(...items);
 }
+// la hauteur d'une carte à l'échelle 1 (vignette 16:9 + titre), et la place de chaque carte autour du centre
+function placeReel(now) {
+  const reel = $("reel");
+  if (!reel || !st) return requestAnimationFrame(placeReel);
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (look && now - lookAt > 2500) look = 0;   // la molette lâchée : retour à la slide en cours
+  const n = items.length, target = Math.max(0, Math.min(n - 1, st.cur + look));
+  pos = still.matches ? target : pos + (target - pos) * Math.min(1, dt * 9);
+  const W = reel.clientWidth, H = reel.clientHeight, cardH = W * 9 / 16 + 24, gap = 10;
+  const y0 = H * 0.36;   // le centre de la carte en cours, un peu au-dessus du milieu : on voit surtout ce qui vient
+  // décalage vertical d'une carte placée à d pas du centre : la somme des demi-hauteurs des cartes entre les deux
+  const half = (d) => (cardH * lerpAt(ROLL.scale, d)) / 2;
+  const offset = (d) => {
+    let y = 0;
+    for (let k = 0; k < Math.floor(d); k++) y += half(k) + half(k + 1) + gap;
+    const f = d - Math.floor(d), k = Math.floor(d);
+    return y + f * (half(k) + half(k + 1) + gap);
+  };
+  items.forEach((el, i) => {
+    const k = i - pos, d = Math.abs(k);
+    if (d > 6) { el.style.visibility = "hidden"; return; }
+    el.style.visibility = "";
+    const sc = lerpAt(ROLL.scale, d), cy = y0 + Math.sign(k) * offset(d);
+    el.style.width = W + "px";
+    el.style.opacity = String(lerpAt(ROLL.alpha, d) * (k < 0 ? 0.7 : 1));   // les passées un peu plus effacées
+    el.style.zIndex = String(10 - Math.round(d));
+    el.style.transform = `translate(0, ${cy - (cardH * sc) / 2}px) scale(${sc})`;
+    el.classList.toggle("now", i === st.cur);
+  });
+  requestAnimationFrame(placeReel);
+}
+requestAnimationFrame(placeReel);
+// la molette : regarder plus loin (ou en arrière) sans changer de slide
+addEventListener("wheel", (e) => {
+  if (!e.target.closest?.("#reel") || !st) return;
+  e.preventDefault();
+  look = Math.max(-st.cur, Math.min(st.slides.length - 1 - st.cur, look + Math.sign(e.deltaY)));
+  lookAt = performance.now();
+}, { passive: false });
 
 bc.onmessage = ({ data: m }) => {
   if (m.t !== "state") return;
@@ -171,9 +215,8 @@ bc.onmessage = ({ data: m }) => {
   $("state").textContent = st.presenting ? "Presenting" : "Not presenting";
   $("state").classList.toggle("on", st.presenting);
   if (st.presenting && t0 === null) t0 = Date.now();
-  const sig = (x) => x ? x.type + x.src + x.title : "";
-  if (!prev || sig(prev.slides[prev.cur]) !== sig(s)) { thumb(s, $("now")); $("nowTitle").textContent = s ? s.title : ""; }
-  drawComing();
+  buildReel();
+  if (!prev || prev.cur !== st.cur) look = 0;   // la slide a changé : le carrousel y revient
   // les notes : remplacées en changeant de slide, jamais pendant qu'on écrit
   const ta = $("notes");
   if (st.cur !== shownIdx || document.activeElement !== ta) { ta.value = s ? s.notes : ""; shownIdx = st.cur; }
