@@ -110,6 +110,15 @@ body.dragging #empty { background: var(--lime); }
 .liveTag::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: blink 1.2s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 .card.web .liveTag { position: absolute; top: 10px; left: 10px; }
+/* la miniature de l'outil : toute la carte, cadrée sur le haut de l'aperçu ; un dégradé noir garde le nom lisible */
+.card.web .face { position: relative; overflow: hidden; }
+.card.web .webThumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.card.web.hasThumb .face::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0) 60%);
+}
+.card.web .webName, .card.web .webUrl, .card.web .liveTag { position: relative; z-index: 1; }
+.card.web .liveTag { position: absolute; }
 
 .cap { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; align-items: center; gap: 6px; }
 .cap .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

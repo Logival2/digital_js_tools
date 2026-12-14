@@ -43,12 +43,8 @@
       <label for="urlInput">Or any address</label>
       <input id="urlInput" type="text" spellcheck="false" placeholder="https://…" />
     </div>
-    <div class="row">
-      <label for="afterSelect">Insert after</label>
-      <select id="afterSelect"></select>
-    </div>
     <button id="addWebBtn" type="button" class="pill">Add live slide</button>
-    <p class="hint">The site runs for real in the slide: click, type, use the webcam. Some sites refuse to be framed: their slide keeps an “Open in a new tab” button.</p>
+    <p class="hint">The live slide goes to the “Set aside” column, with the tool's thumbnail: drag it into the deck where you want it. The site runs for real in the slide: click, type, use the webcam. Some sites refuse to be framed: their slide keeps an “Open in a new tab” button.</p>
   </div>
 
   <!-- 3. Présenter -->
@@ -119,7 +115,15 @@ const TOOLS = [
   ["tools_gradient_body_001", "Gradient body"],
   ["tools_latent_space_000", "Latent space"],
   ["tools_mockup_smartphone_000", "Mockup smartphone"],
+  ["tools_technical_draw_000", "Technical draw"],
+  ["tools_charte_logo_000", "Logo charter"],
 ];
+// la miniature d'un outil du dossier : son aperçu de l'accueil (../../apercu/), en PNG ou en JPG ;
+// un site d'ailleurs garde sa carte noire (aucune capture n'est demandée à un service extérieur)
+const thumbsOf = (url) => {
+  const t = TOOLS.find(([d]) => url.includes(d));
+  return t ? ["png", "jpg"].map((ext) => `../../apercu/${t[0]}.${ext}`) : [];
+};
 
 // ── Le deck : une liste ordonnée de slides ──
 // { type: "img", src, name } | { type: "video", src, name } | { type: "web", url, label }
@@ -174,10 +178,6 @@ $("toolSelect").addEventListener("change", () => { if ($("toolSelect").value) $(
 $("urlInput").addEventListener("input", () => { if ($("urlInput").value) $("toolSelect").value = ""; });
 
 function refresh() {
-  // « Insérer après » : le début, puis chaque slide
-  const sel = $("afterSelect"), keep = sel.value;
-  sel.replaceChildren(new Option("Start", "0"), ...deck.map((s, i) => new Option(`${String(i + 1).padStart(2, "0")} · ${titleOf(s)}`, String(i + 1))));
-  sel.value = keep && Number(keep) <= deck.length ? keep : String(deck.length);
   const n = (t) => deck.filter((s) => s.type === t).length;
   const imgs = n("img"), vids = n("video"), live = n("web");
   $("countLabel").textContent = deck.length || bench.length ? `${imgs} slide${imgs > 1 ? "s" : ""} · ${vids} video${vids > 1 ? "s" : ""} · ${live} live` + (bench.length ? ` · ${bench.length} aside` : "") : "No slide";
@@ -230,6 +230,16 @@ function card(s, i, name) {
     face.innerHTML = `<span class="liveTag">Live</span><span class="webName"></span><span class="webUrl"></span>`;
     face.querySelector(".webName").textContent = s.label;
     face.querySelector(".webUrl").textContent = s.url;
+    // la miniature, sous le nom ; si aucune image n'existe, la carte reste noire
+    const tries = thumbsOf(s.url);
+    if (tries.length) {
+      const img = new Image();
+      img.className = "webThumb"; img.alt = ""; img.draggable = false;
+      img.onload = () => li.classList.add("hasThumb");
+      img.onerror = () => { if (tries.length) img.src = tries.shift(); else img.remove(); };
+      img.src = tries.shift();
+      face.prepend(img);
+    }
   }
   if (inDeck) {
     face.tabIndex = 0;
@@ -429,9 +439,8 @@ $("addWebBtn").addEventListener("click", () => {
   let url = $("toolSelect").value || $("urlInput").value.trim();
   if (!url) { $("urlInput").focus(); return; }
   if (!/^(https?:)?\/\/|^\.\.?\//.test(url)) url = "https://" + url;   // « exemple.com » → https://exemple.com
-  const at = Number($("afterSelect").value);
-  flip(() => { deck.splice(at, 0, mk({ type: "web", url, label: nameOf(url) })); refresh(); });
-  $("afterSelect").value = String(at + 1);
+  // la page va dans la colonne « Set aside » : on la glisse ensuite dans le deck à sa place
+  flip(() => { bench.push(mk({ type: "web", url, label: nameOf(url) })); refresh(); });
   $("urlInput").value = ""; $("toolSelect").value = "";
 });
 
