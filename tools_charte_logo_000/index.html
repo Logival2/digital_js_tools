@@ -38,6 +38,7 @@
       <select id="logoSelect" class="asPills">
         <option value="word" selected>Wordmark</option>
         <option value="symbol">Symbol</option>
+        <option value="both">Both</option>
       </select>
     </div>
   </div>
@@ -154,16 +155,13 @@ Calle Mitre 340 R8400 San Carlos de Bariloche</textarea>
   <p>Valentin Maynadié — contact: <a href="mailto:valentinmaynadie@gmail.com">valentinmaynadie@gmail.com</a></p>
 
   <h3>Texts and exports</h3>
-  <p>What you type and the logo files you import stay in your browser: nothing is sent anywhere, and everything disappears when you close the page. PNG and MP4 files are made locally.</p>
+  <p>What you type and the logo files you import stay in your browser: nothing is sent anywhere, and everything disappears when you close the page. PNG files are made locally.</p>
 
   <h3>Cookies and tracking</h3>
   <p>This site uses no cookies, no analytics and no user accounts. Fonts are served with the page.</p>
 
   <h3>Third-party services</h3>
-  <ul>
-    <li>jsDelivr — MP4 video muxer, when you export a video.</li>
-  </ul>
-  <p>This service receives your IP address, which it needs to send the file.</p>
+  <p>None: everything is served with the page.</p>
 
   <h3>Your rights</h3>
   <p>This site keeps no personal data. For any question about your rights (access, rectification, erasure, objection), write to the address above. You can also contact the CNIL, the French data protection authority (cnil.fr).</p>
@@ -178,56 +176,19 @@ Calle Mitre 340 R8400 San Carlos de Bariloche</textarea>
   <canvas id="scene" data-crop></canvas>
 </div>
 
-<!-- Panneau de droite, calé en bas : mode, format, lecteur, export (comme Card ring) -->
+<!-- Panneau de droite, calé en bas : format, export -->
 <aside id="rightPanel">
-  <!-- Image : la planche finie, export PNG · Vidéo : la planche se construit puis se tient, export MP4 -->
-  <div id="modeSwitch" role="group" aria-label="Mode">
-    <button type="button" data-mode="image" aria-pressed="true">Image</button>
-    <button type="button" data-mode="video" aria-pressed="false">Video</button>
-  </div>
-
   <div id="formatButtons">
     <button type="button" data-format="din">A4</button>
     <button type="button" data-format="square">1:1</button>
     <button type="button" data-format="portrait">4:5</button>
     <button type="button" data-format="story">9:16</button>
+    <button type="button" data-format="landscape" title="Landscape, 1920 × 1080 px">16:9</button>
   </div>
   <p id="formatInfo"></p>
 
-  <!-- Lecture de l'animation (mode vidéo) -->
-  <div id="motionControls" hidden>
-    <div id="transport">
-      <button type="button" data-action="start" title="Start" aria-label="Start">
-        <svg viewBox="0 0 16 16"><rect x="3" y="3" width="2" height="10"/><polygon points="13,3 13,13 6,8"/></svg>
-      </button>
-      <button type="button" data-action="prev" title="Previous frame" aria-label="Previous frame">
-        <svg viewBox="0 0 16 16"><polygon points="12,3 12,13 4,8"/></svg>
-      </button>
-      <button type="button" data-action="pause" title="Pause · Space" aria-label="Pause">
-        <svg viewBox="0 0 16 16"><rect x="4" y="3" width="3" height="10"/><rect x="9" y="3" width="3" height="10"/></svg>
-      </button>
-      <button type="button" data-action="play" title="Play · Space" aria-label="Play">
-        <svg viewBox="0 0 16 16"><polygon points="4,3 4,13 12,8"/></svg>
-      </button>
-      <button type="button" data-action="next" title="Next frame" aria-label="Next frame">
-        <svg viewBox="0 0 16 16"><polygon points="3,3 3,13 10,8"/><rect x="11" y="3" width="2" height="10"/></svg>
-      </button>
-    </div>
-    <p id="motionTimeLabel">0:00.00 / 0:00.00</p>
-  </div>
-
-  <div class="row" id="durationRow" hidden>
-    <label for="durationSelect">Duration</label>
-    <select id="durationSelect" class="asPills">
-      <option value="5">5 s</option>
-      <option value="10" selected>10 s</option>
-      <option value="15">15 s</option>
-    </select>
-  </div>
-
   <div id="exportRow">
     <button id="exportBtn" type="button">Export PNG</button>
-    <button id="exportMp4Btn" type="button" hidden>Export MP4 (10 s)</button>
   </div>
 </aside>
 
@@ -237,20 +198,15 @@ Calle Mitre 340 R8400 San Carlos de Bariloche</textarea>
 // déclinaisons, construction (points d'ancrage du SVG), couleurs, index.
 // Le logo vient du dossier sources (logotype SVG, symbole PNG) ou d'un fichier importé.
 // La planche se dessine dans un repère dont le petit côté vaut 800 unités, quel que soit le format.
-// En vidéo, la planche se construit pendant les deux tiers de la durée, puis se tient.
 // ═══════════════════════════════════════════════════════════════════
 const $ = (id) => document.getElementById(id);
 const num = (id) => Number($(id).value);
-const mod = (a, b) => ((a % b) + b) % b;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const lerp = (a, b, k) => a + (b - a) * k;
-const ease = (k) => k * k * (3 - 2 * k);
 const TAU = Math.PI * 2;
 const mainEl = $("main");
 const scene = $("scene");
 const formatButtons = Array.from(document.querySelectorAll("#formatButtons button"));
 const panelFields = Array.from(document.querySelectorAll("#panel input:not([type=file]), #panel textarea, #panel select"));
-const FPS = 30;
 
 // Nord Regular pour les grands caractères, Helvetica Neue Regular en capitales pour les légendes
 // l'affiche (Poster) n'utilise que la Nord Pro Regular
@@ -278,6 +234,7 @@ const FORMATS = {
   square:   { w: 1080, h: 1080 },
   portrait: { w: 1080, h: 1350 },
   story:    { w: 1080, h: 1920 },
+  landscape: { w: 1920, h: 1080 }, // 16:9 paysage
 };
 const DEFAULT_FORMAT = "din";
 let currentFormat = DEFAULT_FORMAT;
@@ -549,8 +506,6 @@ function mono(g, text, x, y, size, align = "left", base = "middle", track = 0.02
   c.fillText(String(text).toUpperCase(), x, y);
   if ("letterSpacing" in c) c.letterSpacing = "0px";
 }
-// apparition de l'élément i sur n pendant la construction (vidéo) ; 1 en image
-const rv = (g, i, n) => ease(clamp(g.k * n - i, 0, 1));
 // traits de coupe aux quatre coins d'une boîte, tournés vers l'extérieur
 function cropMarks(g, x, y, w, h, a = 1) {
   const c = g.c, o = 6, L = 22;
@@ -561,6 +516,19 @@ function cropMarks(g, x, y, w, h, a = 1) {
     line(c, cx, cy + sy * o, cx, cy + sy * (o + L));
   }
 }
+// quatre équerres fermées, légèrement écartées des coins d'une boîte
+function cornerMarks(g, x, y, w, h) {
+  const c = g.c, o = 7, L = 20;
+  c.strokeStyle = g.ink(1);
+  c.lineWidth = 0.8;
+  for (const [cx, cy, sx, sy] of [[x - o, y - o, -1, -1], [x + w + o, y - o, 1, -1], [x - o, y + h + o, -1, 1], [x + w + o, y + h + o, 1, 1]]) {
+    c.beginPath();
+    c.moveTo(cx + sx * L, cy);
+    c.lineTo(cx, cy);
+    c.lineTo(cx, cy + sy * L);
+    c.stroke();
+  }
+}
 const px = (g, v) => `${Math.round(v * g.pxu)} PX`;
 
 // ═══════════════════════════════════════════════════════════════════
@@ -568,6 +536,7 @@ const px = (g, v) => `${Math.round(v * g.pxu)} PX`;
 // ratio, unité de la zone de protection, grille modulaire, valeurs de couleur et contraste WCAG.
 // Elles suivent la case Dimensions.
 // ═══════════════════════════════════════════════════════════════════
+const ANNOT = 1;   // opacité de l'encre pour toutes ces informations : cotes, mesures, légendes
 const mmOf = (g, v) => (g.mmu ? `${(v * g.mmu).toFixed(1)} MM` : "");
 const both = (g, v) => [px(g, v), mmOf(g, v)].filter(Boolean).join(" / ");
 const ratioOf = (L) => `${(L.w / L.h).toFixed(2)} : 1`;
@@ -595,13 +564,13 @@ function knock(g, text, x, y, size = 6.5, align = "left", track = 0.2) {
   const x0 = align === "left" ? x : align === "right" ? x - w : x - w / 2;
   c.fillStyle = g.paper(1);
   c.fillRect(x0 - 3, y - size * 0.8, w + 6, size * 1.6);
-  c.fillStyle = g.ink(1);
+  c.fillStyle = g.ink(ANNOT);
   mono(g, t, x, y, size, align, "middle", track);
 }
 // une cote : un trait, deux tirets de bout, la mesure au milieu (tournée sur une cote verticale)
 function dim(g, x1, y1, x2, y2, label) {
   const c = g.c, horiz = Math.abs(x2 - x1) >= Math.abs(y2 - y1), t = 3.5;
-  c.strokeStyle = g.ink(0.85);
+  c.strokeStyle = g.ink(ANNOT);
   c.lineWidth = 0.5;
   line(c, x1, y1, x2, y2);
   if (horiz) { line(c, x1, y1 - t, x1, y1 + t); line(c, x2, y2 - t, x2, y2 + t); }
@@ -614,7 +583,7 @@ function dim(g, x1, y1, x2, y2, label) {
   c.restore();
 }
 // ═══════════════════════════════════════════════════════════════════
-// Les planches : g = { c, W, H, k (construction 0–1), L (logo choisi), logos, ink(a), paper(a), accent, pxu, mmu, réglages, textes }
+// Les planches : g = { c, W, H, L (logo choisi), logos, ink(a), paper(a), accent, pxu, mmu, réglages, textes }
 // ═══════════════════════════════════════════════════════════════════
 
 // 01 · Scale — le logo répété en tailles croissantes, du plus petit (la taille minimale) au plus grand, qui sort de la page
@@ -631,62 +600,45 @@ function pageScale(g) {
   }
   let y = top;
   sizes.forEach((s, i) => {
-    const w = L.w * s, h = L.h * s, a = rv(g, i, n);
-    c.globalAlpha = a;
-    drawLogo(c, L, (W - w) / 2, y + (1 - a) * 12, s, g.ink(1));
+    const w = L.w * s, h = L.h * s;
+    drawLogo(c, L, (W - w) / 2, y, s, g.ink(1));
     // à gauche le rang, à droite la hauteur et la largeur (px, et mm en A4) ; la plus petite est la taille minimale
     if (g.annot && w < W - 2 * m - 230) {
-      c.fillStyle = g.ink(1);
+      c.fillStyle = g.ink(ANNOT);
       mono(g, `${i === 0 ? "Min. " : ""}${String(i + 1).padStart(2, "0")}`, m, y + h / 2, 7);
       mono(g, `H ${both(g, h)}`, W - m, y + h / 2 - 5, 7, "right");
       mono(g, `W ${both(g, w)}`, W - m, y + h / 2 + 5, 7, "right");
     }
     y += h + gap;
   });
-  c.globalAlpha = 1;
 }
 
-// 02 · Clear space — le logo dans sa zone de protection teintée ; l'unité X (une part de la hauteur du logo) cotée sur les quatre côtés
+// 02 · Clear space — le logo dans sa zone de protection teintée, quatre équerres, deux hauteurs à droite, une fiche dessous
 function pageClear(g) {
   const { c, W, H, L } = g;
   const pad = g.clear * L.h;
-  const s = Math.min((W * 0.56) / (L.w + 2 * pad), (H * 0.4) / (L.h + 2 * pad));
+  const fit = W > H ? 0.5 : 1;   // en paysage, la composition est deux fois plus petite dans la feuille
+  const s = fit * Math.min((W * 0.56) / (L.w + 2 * pad), (H * 0.4) / (L.h + 2 * pad));
   const bw = (L.w + 2 * pad) * s, bh = (L.h + 2 * pad) * s, x = (W - bw) / 2, y = (H - bh) / 2;
   const X = pad * s, lx = x + X, ly = y + X, lw = L.w * s, lh = L.h * s;
-  c.globalAlpha = rv(g, 0, 4);
   c.fillStyle = g.ink(g.tint);
   c.fillRect(x, y, bw, bh);
-  if (pad > 0) {   // la marge de protection, en pointillés
-    c.setLineDash([3, 3]);
-    c.strokeStyle = g.ink(0.35);
-    c.lineWidth = 0.6;
-    c.strokeRect(lx, ly, lw, lh);
-    c.setLineDash([]);
-  }
-  c.globalAlpha = rv(g, 1, 4);
-  cropMarks(g, x, y, bw, bh);
-  c.globalAlpha = rv(g, 2, 4);
+  cornerMarks(g, x, y, bw, bh);
   drawLogo(c, L, lx, ly, s, g.ink(1));
-  c.globalAlpha = rv(g, 3, 4);
   if (g.annot) {
-    // X sur les quatre côtés, dans la zone
-    if (X > 8) {
-      dim(g, lx + lw * 0.2, y, lx + lw * 0.2, ly, "X");
-      dim(g, lx + lw * 0.8, ly + lh, lx + lw * 0.8, y + bh, "X");
-      dim(g, x, ly + lh / 2, lx, ly + lh / 2, "X");
-      dim(g, lx + lw, ly + lh / 2, x + bw, ly + lh / 2, "X");
-    }
-    // le logo (largeur en haut, hauteur à gauche), la zone entière (largeur en bas, hauteur à droite)
-    dim(g, lx, y - 44, lx + lw, y - 44, `Logo W ${both(g, lw)}`);
-    dim(g, x - 44, ly, x - 44, ly + lh, `H ${both(g, lh)}`);
-    dim(g, x, y + bh + 44, x + bw, y + bh + 44, `Zone W ${both(g, bw)}`);
-    dim(g, x + bw + 44, y, x + bw + 44, y + bh, `H ${both(g, bh)}`);
-    c.fillStyle = g.ink(1);
-    const ty = y + bh + 80;
-    mono(g, `X = ${g.clear.toFixed(2)} × H = ${both(g, X)}`, W / 2, ty, 7, "center");
-    mono(g, "Keep this zone free of type, images and edges", W / 2, ty + 12, 7, "center");
+    c.fillStyle = g.ink(ANNOT);
+    // à droite, chaque hauteur en face de ce qu'elle mesure : la marge X, puis le logo
+    const rx = x + bw + 26;
+    if (X > 8) mono(g, `X ${both(g, X)}`, rx, y + X / 2, 7);
+    mono(g, both(g, lh), rx, ly + lh / 2, 7);
+    // sous la zone : le nom et la règle à gauche, la taille de la zone à droite (jamais plus serré que 200)
+    const cw = Math.max(bw, 200), x0 = (W - cw) / 2, ty = y + bh + 76;
+    mono(g, L === g.logos.word ? "Wordmark" : "Symbol", x0, ty, 7);
+    mono(g, `Clear space X = ${g.clear.toFixed(2)} × H`, x0, ty + 11, 7);
+    mono(g, `Zone ${both(g, bw)}`, x0 + cw, ty, 7, "right");
+    mono(g, `× ${both(g, bh)}`, x0 + cw, ty + 11, 7, "right");
+    mono(g, "Keep this zone free of type, images and edges", W / 2, H - 40, 7, "center");
   }
-  c.globalAlpha = 1;
 }
 
 // 03 · Variants — le symbole et le logotype empilés à gauche, chacun dans sa boîte teintée, sa fiche dessous
@@ -704,13 +656,12 @@ function pageVariants(g) {
   let y = top;
   items.forEach((L, i) => {
     const s = (want[i] * k) / L.w, w = L.w * s, h = L.h * s, pad = 4;
-    c.globalAlpha = rv(g, i, items.length);
     c.fillStyle = g.ink(g.tint);
     c.fillRect(m - pad, y - pad, w + 2 * pad, h + 2 * pad);
     cropMarks(g, m - pad, y - pad, w + 2 * pad, h + 2 * pad);
     drawLogo(c, L, m, y, s, g.ink(1));
     if (g.annot) {
-      c.fillStyle = g.ink(1);
+      c.fillStyle = g.ink(ANNOT);
       const name = L === Ls.word ? "A — Wordmark" : "B — Symbol";
       const use = L === Ls.word ? "Primary — first choice" : "Secondary — square and small spaces";
       mono(g, `${name}   ${use}`, m - pad, y + h + pad + 14, 7);
@@ -718,23 +669,35 @@ function pageVariants(g) {
     }
     y += h + gapY;
   });
-  c.globalAlpha = 1;
 }
 
 // 04 · Construction — le logo grisé sur sa grille modulaire (H / 8), son contour, ses nœuds (carrés) et ses poignées (ronds)
+// « Both » : les deux logos sur la planche, symbole puis logotype, côte à côte en paysage, l'un sous l'autre sinon
+const BOTH = { size: 0.7, dot: 0.55 };   // l'échelle des logos dans leur moitié, et celle de leurs points
 function pageConstruct(g) {
-  const { c, W, H, L } = g, m = 30;
-  const s = Math.min((W - 2 * m - 60) / L.w, (H * 0.46) / L.h);
-  const w = L.w * s, h = L.h * s, x = (W - w) / 2, y = (H - h) / 2 - H * 0.05;
+  const { W, H, L, logos: Ls } = g;
+  if (!g.both) return drawConstruct(g, L, 0, 0, W, H);
+  if (W > H) {
+    drawConstruct(g, Ls.symbol, 0, 0, W / 2, H, BOTH);
+    drawConstruct(g, Ls.word, W / 2, 0, W / 2, H, BOTH);
+  } else {
+    drawConstruct(g, Ls.symbol, 0, 0, W, H / 2, BOTH);
+    drawConstruct(g, Ls.word, 0, H / 2, W, H / 2, BOTH);
+  }
+}
+// la construction d'un logo dans la zone X0, Y0, W × H ; size : l'échelle du logo, dot : celle des nœuds et des poignées
+function drawConstruct(g, L, X0, Y0, W, H, { size = 1, dot = 1 } = {}) {
+  const { c } = g, m = 30, X1 = X0 + W, Y1 = Y0 + H;
+  const s = size * Math.min((W - 2 * m - 60) / L.w, (H * 0.46) / L.h);
+  const w = L.w * s, h = L.h * s, x = X0 + (W - w) / 2, y = Y0 + (H - h) / 2 - H * 0.05;
   const A = anchorsOf(L), unit = h / 8;
   // guides : le haut et le bas du logo sur toute la largeur, les marges sur toute la hauteur
-  c.globalAlpha = rv(g, 0, 4);
   c.strokeStyle = g.ink(0.2);
   c.lineWidth = 0.6;
-  line(c, 0, y, W, y);
-  line(c, 0, y + h, W, y + h);
-  line(c, m, 0, m, H);
-  line(c, W - m, 0, W - m, H);
+  line(c, X0, y, X1, y);
+  line(c, X0, y + h, X1, y + h);
+  line(c, X0 + m, Y0, X0 + m, Y1);
+  line(c, X1 - m, Y0, X1 - m, Y1);
   // la grille : des carrés d'un huitième de la hauteur, sur toute la boîte du logo, numérotés à droite
   if (g.annot) {
     c.strokeStyle = g.ink(0.1);
@@ -743,12 +706,10 @@ function pageConstruct(g) {
     for (let gx = x + unit; gx < x + w - 0.5; gx += unit) line(c, gx, y, gx, y + h);
     c.strokeStyle = g.ink(0.3);
     c.strokeRect(x, y, w, h);
-    c.fillStyle = g.ink(0.7);
+    c.fillStyle = g.ink(ANNOT);
     for (let i = 0; i <= 8; i++) mono(g, String(i), x + w + 6, y + i * unit, 5.5);
   }
-  c.globalAlpha = rv(g, 1, 4);
   drawLogo(c, L, x, y, s, g.ink(g.fill));
-  c.globalAlpha = rv(g, 2, 4);
   strokeLogo(c, L, x, y, s, g.ink(1), 0.8);
   // un logo en image n'a pas de tracés : sa construction géométrique, cercle et axes, à la place
   for (const P of partsOf(L)) {
@@ -765,16 +726,13 @@ function pageConstruct(g) {
     c.fillStyle = g.ink(1);
     for (const [ax, ay] of [[px0, py0], [px0 + pw, py0], [px0, py0 + ph], [px0 + pw, py0 + ph], [cx, cy]]) c.fillRect(ax - 3, ay - 3, 6, 6);
   }
-  c.globalAlpha = 1;
-  // les points apparaissent dans l'ordre du tracé
-  const shown = Math.round(A.nodes.length * rv(g, 3, 4)), showH = Math.round(A.handles.length * rv(g, 3, 4));
   const hp = new Path2D(), hl = new Path2D();
-  for (let i = 0; i < showH; i++) {
+  for (let i = 0; i < A.handles.length; i++) {
     const [hx, hy, nx, ny] = A.handles[i], X = x + hx * s, Y = y + hy * s;
     hl.moveTo(x + nx * s, y + ny * s);
     hl.lineTo(X, Y);
-    hp.moveTo(X + 2.4, Y);
-    hp.arc(X, Y, 2.4, 0, TAU);
+    hp.moveTo(X + 2.4 * dot, Y);
+    hp.arc(X, Y, 2.4 * dot, 0, TAU);
   }
   c.strokeStyle = g.ink(0.6);
   c.lineWidth = 0.6;
@@ -782,18 +740,18 @@ function pageConstruct(g) {
   c.fillStyle = g.ink(0.7);
   c.fill(hp);
   c.fillStyle = g.ink(1);
-  const sq = 5.5;
-  for (let i = 0; i < shown; i++) { const [nx, ny] = A.nodes[i]; c.fillRect(x + nx * s - sq / 2, y + ny * s - sq / 2, sq, sq); }
+  const sq = 5.5 * dot;
+  for (let i = 0; i < A.nodes.length; i++) { const [nx, ny] = A.nodes[i]; c.fillRect(x + nx * s - sq / 2, y + ny * s - sq / 2, sq, sq); }
   if (g.annot) {
     dim(g, x, y + h + 24, x + w, y + h + 24, `W ${both(g, w)} — ${(w / unit).toFixed(1)} units`);
-    dim(g, x - 16, y, x - 16, y + h, `H ${both(g, h)} — 8 units`);
-    c.fillStyle = g.ink(1);
+    dim(g, x - 16, y, x - 16, y + h, size < 1 && h < 140 ? `H ${both(g, h)}` : `H ${both(g, h)} — 8 units`);
+    c.fillStyle = g.ink(ANNOT);
     const ty = y + h + 58, rows = [
       A.vector ? `${A.nodes.length} anchors — ${A.handles.length} handles — ${L.paths.length} path${L.paths.length > 1 ? "s" : ""}` : "Image logo — geometric construction",
       `Bounding box ${Math.round(L.w)} × ${Math.round(L.h)} units — ratio ${ratioOf(L)}`,
       `Grid unit = H / 8 = ${both(g, unit)}`,
     ];
-    rows.forEach((t, i) => mono(g, t, m + 8, ty + i * 12, 7));
+    rows.forEach((t, i) => mono(g, t, X0 + m + 8, ty + i * 12, 7));
   }
 }
 
@@ -806,20 +764,20 @@ function pageColours(g) {
     { bg: g.accentHex, fg: g.inkHex, name: "Ink on signal", fgName: "Ink", bgName: "Signal" },
   ];
   bands.forEach((b, i) => {
-    const a = rv(g, i, n), y = i * bh, ox = (1 - a) * -W;
+    const y = i * bh;
     c.fillStyle = b.bg;
-    c.fillRect(ox, y, W, bh + 0.5);
+    c.fillRect(0, y, W, bh + 0.5);
     const s = Math.min((W * 0.7) / L.w, (bh * 0.46) / L.h), w = L.w * s, h = L.h * s;
-    drawLogo(c, L, ox + (W - w) / 2, y + (bh - h) / 2, s, b.fg);
+    drawLogo(c, L, (W - w) / 2, y + (bh - h) / 2, s, b.fg);
     if (g.annot) {
       const r = contrastOf(b.fg, b.bg);
-      c.fillStyle = b.fg;
-      mono(g, `${String(i + 1).padStart(2, "0")}   ${b.name}`, ox + 24, y + 22, 7);
-      mono(g, `5.${i + 1}`, ox + W - 24, y + 22, 7, "right");
-      mono(g, specOf(b.fgName, b.fg), ox + 24, y + bh - 34, 6.5);
-      mono(g, specOf(b.bgName, b.bg), ox + 24, y + bh - 23, 6.5);
-      mono(g, `Contrast ${r.toFixed(1)} : 1`, ox + W - 24, y + bh - 34, 6.5, "right");
-      mono(g, `WCAG ${wcagOf(r)}`, ox + W - 24, y + bh - 23, 6.5, "right");
+      c.fillStyle = `rgba(${hexRGB(b.fg)},${ANNOT})`;
+      mono(g, `${String(i + 1).padStart(2, "0")}   ${b.name}`, 24, y + 22, 7);
+      mono(g, `5.${i + 1}`, W - 24, y + 22, 7, "right");
+      mono(g, specOf(b.fgName, b.fg), 24, y + bh - 34, 6.5);
+      mono(g, specOf(b.bgName, b.bg), 24, y + bh - 23, 6.5);
+      mono(g, `Contrast ${r.toFixed(1)} : 1`, W - 24, y + bh - 34, 6.5, "right");
+      mono(g, `WCAG ${wcagOf(r)}`, W - 24, y + bh - 23, 6.5, "right");
     }
   });
 }
@@ -865,12 +823,12 @@ function drawStoreColumns(g, top, bottom) {
     });
   }
 }
-// Le logo en fil de fer : son contour, ses poignées de Bézier (ronds) et ses nœuds (carrés), révélés selon k (0–1)
-function drawWireframe(g, L, x, y, s, k) {
+// Le logo en fil de fer : son contour, ses poignées de Bézier (ronds) et ses nœuds (carrés)
+function drawWireframe(g, L, x, y, s) {
   const c = g.c;
   strokeLogo(c, L, x, y, s, g.ink(1), 0.6);
   const hl = new Path2D(), hp = new Path2D();
-  for (const [hx, hy, nx, ny] of L.handles.slice(0, Math.round(L.handles.length * k))) {
+  for (const [hx, hy, nx, ny] of L.handles) {
     const X = x + hx * s, Y = y + hy * s;
     hl.moveTo(x + nx * s, y + ny * s);
     hl.lineTo(X, Y);
@@ -885,23 +843,20 @@ function drawWireframe(g, L, x, y, s, k) {
   c.stroke(hp);
   c.fillStyle = g.ink(1);
   const sq = 3.6;
-  for (const [nx, ny] of L.nodes.slice(0, Math.round(L.nodes.length * k))) c.fillRect(x + nx * s - sq / 2, y + ny * s - sq / 2, sq, sq);
+  for (const [nx, ny] of L.nodes) c.fillRect(x + nx * s - sq / 2, y + ny * s - sq / 2, sq, sq);
 }
 function pagePoster(g) {
   const { c, W, H } = g, P = POSTER, m = P.m;
   // le logotype en haut, plein ; le picto au centre (le choix du logo ne joue pas sur cette planche)
   const top = g.logos.word, L = g.logos.symbol;
   // la ligne de titre et le logotype sur toute la largeur
-  c.globalAlpha = rv(g, 0, 5);
   drawHeader(g, m);
   const ws = (W - 2 * m) / top.w, wh = top.h * ws, wy = m + 14;
   drawLogo(c, top, m, wy, ws, g.ink(1));
   // en bas, le même logotype en fil de fer, sur toute la largeur, au-dessus de la mention
   const footH = g.footnote ? 20 : 0, wireY = H - m - footH - 10 - wh;
-  c.globalAlpha = rv(g, 3, 5) > 0 ? 1 : 0;
-  if (top.kind === "vector") drawWireframe(g, top, m, wireY, ws, rv(g, 3, 5));
-  else { c.globalAlpha = rv(g, 3, 5); drawLogo(c, top, m, wireY, ws, g.ink(0.25)); }
-  c.globalAlpha = rv(g, 1, 5);
+  if (top.kind === "vector") drawWireframe(g, top, m, wireY, ws);
+  else drawLogo(c, top, m, wireY, ws, g.ink(0.25));
   // le texte de fond, entre les deux logotypes
   const zoneTop = wy + wh + 22, zoneBottom = wireY - 22;
   drawStoreColumns(g, zoneTop, zoneBottom);
@@ -914,9 +869,7 @@ function pagePoster(g) {
   }
   // le picto, une seule fois, au centre de la zone, par-dessus le texte de fond
   const zh = zoneBottom - zoneTop, ph = Math.min(zh * 0.82, (W * 0.5 * L.h) / L.w), pw = (L.w * ph) / L.h;
-  c.globalAlpha = rv(g, 2, 5);
   drawLogo(c, L, (W - pw) / 2, zoneTop + (zh - ph) / 2, ph / L.h, g.ink(1));
-  c.globalAlpha = 1;
 }
 
 const PAGES = { scale: pageScale, clear: pageClear, variants: pageVariants, construct: pageConstruct, colours: pageColours, poster: pagePoster };
@@ -944,9 +897,9 @@ const grainTile = (() => {
   return t;
 })();
 
-// ── Une planche W × H px ; k = avancement de la construction (1 = finie) ──
+// ── Une planche W × H px ──
 const hexRGB = (hex) => { const v = parseInt(hex.slice(1), 16); return `${(v >> 16) & 255},${(v >> 8) & 255},${v & 255}`; };
-function compose(c, Wpx, Hpx, k) {
+function compose(c, Wpx, Hpx) {
   const u = Wpx / sceneW;
   const paperHex = $("paperColor").value, inkHex = $("inkColor").value, accentHex = $("accentColor").value;
   const paperRGB = hexRGB(paperHex), inkRGB = hexRGB(inkHex);
@@ -956,7 +909,7 @@ function compose(c, Wpx, Hpx, k) {
   c.fillRect(0, 0, Wpx, Hpx);
   c.setTransform(u, 0, 0, u, 0, 0);
   const all = { word: logos.word ?? logos.symbol, symbol: logos.symbol ?? logos.word };
-  const L = all[$("logoSelect").value];
+  const pick = $("logoSelect").value, L = all[pick] ?? all.word;   // « both » (Construction) : les deux logos
   if (!L) {
     c.fillStyle = inkHex;
     font(c, MONO, 10);
@@ -984,7 +937,7 @@ function compose(c, Wpx, Hpx, k) {
     c.fillRect(0, 0, W, H);
   }
   const g = {
-    c, W, H, k, L, logos: all,
+    c, W, H, L, logos: all, both: pick === "both" && all.word !== all.symbol,
     ink: (a) => `rgba(${inkRGB},${clamp(a, 0, 1)})`, paper: (a) => `rgba(${paperRGB},${clamp(a, 0, 1)})`,
     accent: accentHex, inkHex: inkHex.toUpperCase(), paperHex: paperHex.toUpperCase(), accentHex: accentHex.toUpperCase(),
     pxu: FORMATS[currentFormat].w / sceneW, mmu: currentFormat === "din" ? 210 / sceneW : 0,
@@ -1009,72 +962,15 @@ function compose(c, Wpx, Hpx, k) {
   }
 }
 
-// ── Lecteur ──
-// Image : la planche finie, export PNG. Vidéo : la planche se construit sur les deux tiers de la durée, puis se tient.
+// ── Affichage : la planche n'est redessinée que si un réglage a changé ──
 const sceneCtx = scene.getContext("2d");
-const durationSelect = $("durationSelect");
-const modeButtons = Array.from(document.querySelectorAll("#modeSwitch button"));
-const transportButtons = Array.from(document.querySelectorAll("#transport button"));
-let motionMode = false, motionPlaying = true, motionTime = 0, exporting = false;
-const clipLength = () => Number(durationSelect.value);
-const buildAt = (t) => (motionMode ? clamp(t / (clipLength() * 0.66), 0, 1) : 1);
-const mp4Label = () => `Export MP4 (${durationSelect.value} s)`;
-function formatTime(seconds) {
-  const m = Math.floor(seconds / 60);
-  return `${m}:${(seconds - m * 60).toFixed(2).padStart(5, "0")}`;
-}
-let last = performance.now();
-function loop(nowMs) {
-  const dt = Math.min(0.1, Math.max(0, (nowMs - last) / 1000));
-  last = nowMs;
-  if (!exporting) {
-    const running = motionMode && motionPlaying;
-    if (running) motionTime = mod(motionTime + dt, clipLength());
-    if (running || dirty) {
-      compose(sceneCtx, scene.width, scene.height, buildAt(motionTime));
-      dirty = false;
-    }
-    if (motionMode) $("motionTimeLabel").textContent = `${formatTime(motionTime)} / ${formatTime(clipLength())}`;
+function loop() {
+  if (dirty) {
+    compose(sceneCtx, scene.width, scene.height);
+    dirty = false;
   }
   requestAnimationFrame(loop);
 }
-function setMode(mode) {
-  motionMode = mode === "video";
-  modeButtons.forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode)));
-  $("exportMp4Btn").hidden = !motionMode;
-  $("durationRow").hidden = !motionMode;
-  $("motionControls").hidden = !motionMode;
-  $("exportBtn").hidden = motionMode;
-  motionTime = 0;
-  setMotionPlaying(true);
-}
-function setMotionPlaying(playing) {
-  motionPlaying = playing;
-  dirty = true;
-  transportButtons.forEach((btn) => {
-    const action = btn.dataset.action;
-    btn.classList.toggle("active", (action === "play" && playing) || (action === "pause" && !playing));
-  });
-}
-modeButtons.forEach((btn) => btn.addEventListener("click", () => setMode(btn.dataset.mode)));
-const FRAME = 1 / FPS;
-transportButtons.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    switch (btn.dataset.action) {
-      case "start": motionTime = 0; break;
-      case "prev": setMotionPlaying(false); motionTime = mod(motionTime - FRAME, clipLength()); break;
-      case "pause": setMotionPlaying(false); break;
-      case "play": setMotionPlaying(true); break;
-      case "next": setMotionPlaying(false); motionTime = mod(motionTime + FRAME, clipLength()); break;
-    }
-    dirty = true;
-  });
-});
-durationSelect.addEventListener("change", () => {
-  motionTime = 0;
-  dirty = true;
-  $("exportMp4Btn").textContent = mp4Label();
-});
 
 // ── Contrôles ──
 for (const el of panelFields) {
@@ -1115,9 +1011,14 @@ formatButtons.forEach((btn) => btn.addEventListener("click", () => applyFormat(b
 function showPageControls() {
   const page = $("pageSelect").value;
   for (const el of document.querySelectorAll("#panel [data-pages]")) el.hidden = !el.dataset.pages.split(" ").includes(page);
+  // « Both » n'existe que sur Construction : ailleurs, sa pilule est cachée et on revient au logotype
+  const pick = $("logoSelect"), bothPill = pick.nextElementSibling?.children[2];
+  if (bothPill) bothPill.style.display = page === "construct" ? "" : "none";
+  if (page !== "construct" && pick.value === "both") pick.value = "word";
 }
 $("pageSelect").addEventListener("change", showPageControls);
 $("pageSelect").addEventListener("input", showPageControls);
+document.addEventListener("DOMContentLoaded", showPageControls);   // les pilules existent une fois le script de l'interface passé
 window.addEventListener("resize", resizeScene);
 const togglePanel = () => { document.body.classList.toggle("panel-hidden"); resizeScene(); };
 const toggleFullscreen = () => {
@@ -1131,13 +1032,11 @@ window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   if (k === "h") togglePanel();
   else if (k === "f") toggleFullscreen();
-  else if (e.code === "Space" && motionMode) { e.preventDefault(); setMotionPlaying(!motionPlaying); }
 });
 $("resetBtn").addEventListener("click", () => {
   resetFields();
   showPageControls();
   applyFormat(DEFAULT_FORMAT);
-  setMode("image");
 });
 const privacyDialog = $("privacyDialog");
 $("privacyBtn").addEventListener("click", () => privacyDialog.showModal());
@@ -1151,95 +1050,22 @@ function downloadBlob(blob, name) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-function renderFull(k) {
+function renderFull() {
   const { w, h } = FORMATS[currentFormat];
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
-  compose(canvas.getContext("2d"), w, h, k);
+  compose(canvas.getContext("2d"), w, h);
   return canvas;
 }
 const fileBase = () => `logo-charter-${$("pageSelect").value}-${$("logoSelect").value}-${currentFormat}`;
 $("exportBtn").addEventListener("click", () => {
   const { w, h } = FORMATS[currentFormat];
-  renderFull(1).toBlob((blob) => downloadBlob(blob, `${fileBase()}-${w}x${h}.png`), "image/png");
-});
-
-// ── Export MP4 : la construction de la planche (5, 10 ou 15 s), image par image à son temps exact ──
-// Firefox donne une description avcC fautive (l'en-tête de NAL des SPS / PPS en double) :
-// on la reconstruit depuis les SPS / PPS de l'image clé (comme dans Card ring)
-function fixAvcDescription(chunk, meta) {
-  if (!meta?.decoderConfig) return meta;
-  const data = new Uint8Array(chunk.byteLength);
-  chunk.copyTo(data);
-  const view = new DataView(data.buffer);
-  const sps = [], pps = [];
-  for (let p = 0; p + 4 <= data.length; ) {
-    const len = view.getUint32(p);
-    if (len === 0 || p + 4 + len > data.length) break;
-    const nal = data.subarray(p + 4, p + 4 + len);
-    if ((nal[0] & 31) === 7) sps.push(nal);
-    if ((nal[0] & 31) === 8) pps.push(nal);
-    p += 4 + len;
-  }
-  if (!sps.length || !pps.length) return meta;
-  const bytes = [1, sps[0][1], sps[0][2], sps[0][3], 0xff, 0xe0 | sps.length];
-  for (const nal of sps) bytes.push(nal.length >> 8, nal.length & 255, ...nal);
-  bytes.push(pps.length);
-  for (const nal of pps) bytes.push(nal.length >> 8, nal.length & 255, ...nal);
-  return { ...meta, decoderConfig: { ...meta.decoderConfig, description: new Uint8Array(bytes) } };
-}
-const exportMp4Btn = $("exportMp4Btn");
-async function exportMP4() {
-  if (!("VideoEncoder" in window)) throw new Error("this browser can't encode video (use Chrome or Edge).");
-  exportMp4Btn.disabled = true;
-  exportMp4Btn.textContent = "Export… 0 %";
-  const { Muxer, ArrayBufferTarget } = await import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/+esm");
-  const { w, h } = FORMATS[currentFormat];
-  // H.264 Baseline, niveau 5.1 (jusqu'au A4 1240×1754), sans images B
-  const config = { codec: "avc1.42e033", width: w, height: h, bitrate: 12_000_000, framerate: FPS, avc: { format: "avc" } };
-  const { supported } = await VideoEncoder.isConfigSupported(config);
-  if (!supported) throw new Error(`H.264 encoding at ${w}×${h} isn't supported by this browser.`);
-  const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: "avc", width: w, height: h, frameRate: FPS }, fastStart: "in-memory" });
-  let encodeError = null;
-  const encoder = new VideoEncoder({
-    output: (chunk, meta) => muxer.addVideoChunk(chunk, fixAvcDescription(chunk, meta)),
-    error: (e) => { encodeError = e; },
-  });
-  encoder.configure(config);
-  exporting = true;
-  const D = clipLength(), total = Math.round(D * FPS), frameDuration = 1e6 / FPS;
-  for (let i = 0; i < total; i++) {
-    if (encodeError) throw encodeError;
-    const canvas = renderFull(buildAt(i / FPS));
-    const vf = new VideoFrame(canvas, { timestamp: i * frameDuration, duration: frameDuration });
-    encoder.encode(vf, { keyFrame: i % FPS === 0 });
-    vf.close();
-    while (encoder.encodeQueueSize > 4) await new Promise((r) => setTimeout(r, 0));
-    exportMp4Btn.textContent = `Export… ${Math.round(((i + 1) / total) * 100)} %`;
-    if (i % 5 === 0) await new Promise((r) => setTimeout(r, 0));
-  }
-  await encoder.flush();
-  if (encodeError) throw encodeError;
-  encoder.close();
-  muxer.finalize();
-  downloadBlob(new Blob([muxer.target.buffer], { type: "video/mp4" }), `${fileBase()}-${w}x${h}-${D}s.mp4`);
-}
-exportMp4Btn.addEventListener("click", () => {
-  exportMP4().catch((err) => {
-    console.error(err);
-    alert("MP4 export failed: " + err.message);
-  }).finally(() => {
-    exporting = false;
-    exportMp4Btn.disabled = false;
-    exportMp4Btn.textContent = mp4Label();
-    dirty = true;
-  });
+  renderFull().toBlob((blob) => downloadBlob(blob, `${fileBase()}-${w}x${h}.png`), "image/png");
 });
 
 applyFormat(currentFormat);
 showPageControls();
-setMode("image");
 showLogoInfo();
 loadDefaults();
 requestAnimationFrame(loop);
