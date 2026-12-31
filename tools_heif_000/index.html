@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>HEIF to JPEG</title>
+<title>HEIC / HEIF to JPEG</title>
 <!-- interface commune des outils (verre, typo, sliders), puis la mise en page propre à l'outil -->
 <link rel="stylesheet" href="../ui/ui_001.css" />
 <link rel="stylesheet" href="style.css" />
@@ -17,7 +17,7 @@
   <!-- En-tête : retour au menu, titre (dessiné en Nord Regular par ui_001.js) -->
   <header id="panelHead">
     <p class="eyebrow"><a class="badge backLink" href="../" title="Back to all tools">← Digital tools</a></p>
-    <h1 class="toolTitle">HEIF<br>to JPEG</h1>
+    <h1 class="toolTitle">HEIC / HEIF<br>to JPEG</h1>
   </header>
 
   <!-- Fichiers : sélection multiple, ou glisser-déposer sur la zone principale -->
@@ -38,6 +38,7 @@
       <label for="quality">Quality</label>
       <input id="quality" type="range" min="50" max="100" step="1" value="92" data-unit="%" />
     </div>
+    <p class="hint">Metadata is kept: date, camera, GPS location, colour profile.</p>
   </div>
 
   <footer id="panelFooter">
@@ -54,7 +55,7 @@
   <p>Valentin Maynadié — contact: <a href="mailto:valentinmaynadie@gmail.com">valentinmaynadie@gmail.com</a></p>
 
   <h3>Your images</h3>
-  <p>Images are converted inside your browser and are never sent anywhere. They disappear when you close the page. JPEG and ZIP files are made locally.</p>
+  <p>Images are converted inside your browser and are never sent anywhere. They disappear when you close the page. JPEG and ZIP files are made locally. The JPEG keeps the metadata of the photo, including the GPS location if it has one: keep this in mind before sharing it.</p>
 
   <h3>Cookies and tracking</h3>
   <p>This site uses no cookies, no analytics, no user accounts and no third-party service: fonts and the HEIF decoder (libheif, LGPL) are served with the page.</p>
@@ -82,6 +83,8 @@
 </aside>
 
 <script type="module">
+import { readHeicMetadata, writeJpegMetadata } from "./metadata.js";
+
 const $ = (id) => document.getElementById(id);
 const mainEl = $("main");
 const grid = $("grid");
@@ -115,11 +118,13 @@ function primaryImage(images) {
 // (métadonnées copiées depuis un Mac, quelques centaines d'octets) n'en ont pas
 const isAppleDouble = (bytes) => bytes[0] === 0x00 && bytes[1] === 0x05 && bytes[2] === 0x16 && bytes[3] === 0x07;
 const hasFtyp = (bytes) => String.fromCharCode(...bytes.subarray(4, 8)) === "ftyp";
+// Certains « .HEIC » contiennent déjà du JPEG (conversion faite par l'iPhone au transfert, nom inchangé)
+const isJpeg = (bytes) => bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
 const notPhoto = (message) => Object.assign(new Error(message), { shown: true }); // message affiché tel quel
 
-// Fichier → canvas à la taille réelle (rotation de l'appareil déjà appliquée)
-async function decodeToCanvas(file) {
-  const bytes = new Uint8Array(await file.arrayBuffer());
+// Fichier → canvas à la taille réelle (rotation de l'appareil déjà appliquée).
+// rawColor : les couleurs sont restées celles du fichier, le JPEG doit donc reprendre son profil ICC
+async function decodeToCanvas(file, bytes) {
   if (isAppleDouble(bytes)) throw notPhoto("macOS metadata file (._), not a photo");
   if (!hasFtyp(bytes)) throw notPhoto("not a HEIF file");
   const decoder = await getDecoder();
@@ -138,19 +143,41 @@ async function decodeToCanvas(file) {
     });
     ctx.putImageData(imageData, 0, 0);
     images.forEach((img) => img.free?.());
-    return canvas;
+    return { canvas, rawColor: true };
   }
   const bitmap = await createImageBitmap(file); // lève une erreur si le navigateur ne sait pas non plus
   canvas.width = bitmap.width;
   canvas.height = bitmap.height;
   canvas.getContext("2d").drawImage(bitmap, 0, 0);
   bitmap.close();
-  return canvas;
+  return { canvas, rawColor: false }; // converties en sRGB par le navigateur
 }
 
 const toJpeg = (canvas, q) => new Promise((resolve, reject) => {
   canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("JPEG encoding error"))), "image/jpeg", q / 100);
 });
+
+// Un bloc de métadonnées illisible ne doit pas empêcher la conversion : on le signale
+function readMetadata(file, bytes) {
+  try {
+    return readHeicMetadata(bytes);
+  } catch (err) {
+    console.error(`Could not read the metadata of ${file.name}:`, err);
+    return { exif: null, xmp: null, icc: null, unreadable: true };
+  }
+}
+
+// HEIC → JPEG avec ses métadonnées ; info : le résumé affiché sous l'image
+async function heicToJpeg(file, bytes, q) {
+  const { canvas, rawColor } = await decodeToCanvas(file, bytes);
+  const meta = readMetadata(file, bytes);
+  if (!rawColor) meta.icc = null;
+  const { blob, kept, lost } = await writeJpegMetadata(await toJpeg(canvas, q), meta, canvas.width, canvas.height);
+  canvas.width = canvas.height = 0; // libère la mémoire tout de suite
+  const summary = meta.unreadable ? "metadata unreadable" : kept.length ? kept.join(" + ") : "no metadata";
+  const warning = lost.length ? ` (${lost.join(" + ")} too large, not kept)` : "";
+  return { blob, info: `${q} % · ${summary}${warning}` };
+}
 
 // ── Liste des images ──
 // item : { file, name (sortie .jpg), el, jpeg (Blob), q (qualité du blob), url, error }
@@ -199,11 +226,13 @@ async function convert(item) {
   const q = Number(quality.value);
   setState(item, "Converting…");
   try {
-    const canvas = await decodeToCanvas(item.file);
-    item.jpeg = await toJpeg(canvas, q);
+    const bytes = new Uint8Array(await item.file.arrayBuffer());
+    const { blob, info } = isJpeg(bytes)
+      ? { blob: new Blob([bytes], { type: "image/jpeg" }), info: "already JPEG, copied as is" }
+      : await heicToJpeg(item.file, bytes, q);
+    item.jpeg = blob;
     item.q = q;
     item.error = null;
-    canvas.width = canvas.height = 0; // libère la mémoire tout de suite
     if (item.url) URL.revokeObjectURL(item.url);
     item.url = URL.createObjectURL(item.jpeg);
     const img = new Image();
@@ -211,7 +240,7 @@ async function convert(item) {
     img.alt = "";
     item.el.querySelector(".thumb").replaceChildren(img);
     item.el.querySelector('[data-act="save"]').disabled = false;
-    setState(item, `${(item.jpeg.size / 1e6).toFixed(1)} MB · ${q} %`);
+    setState(item, `${(item.jpeg.size / 1e6).toFixed(1)} MB · ${info}`);
   } catch (err) {
     console.error(`Could not convert ${item.file.name}:`, err);
     item.error = err;
